@@ -559,7 +559,10 @@ func TestHashDemographicsCompleteness(t *testing.T) {
 	for _, tc := range testcases {
 		t.Run(tc.Name, func(t *testing.T) {
 			raw := &match.Demographics{Raw: tc.Raw}
-			hashed, _, _ := matcher.HashDemographics(raw)
+			hashed, _, err := matcher.HashDemographics(raw)
+			if err != nil {
+				t.Fatalf("Unexpected fatal error from HashDemographics: %v", err)
+			}
 
 			for key, count := range tc.ExpectedHashes {
 				actual := len(hashed.Hashes[key])
