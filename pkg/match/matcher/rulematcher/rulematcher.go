@@ -140,11 +140,10 @@ func (m *Matcher) HashDemographics(raw *match.Demographics) (*match.HashedDemogr
 				})
 
 				if thiscomponentpresent {
-					componentspresent += 1
+					componentspresent++
 					partials = newpartials
 				} else {
 					// no trustworthy values for the component means we must abandon the rule
-					partials = make([]RuleValuePartial, 0)
 					// stop iterating through flatrule.Components
 					break
 				}

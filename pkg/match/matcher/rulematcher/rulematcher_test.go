@@ -451,3 +451,122 @@ func TestMatchWithAllValuesNormalizedToBlanks(t *testing.T) {
 		})
 	}
 }
+
+func TestHashDemographicsCompleteness(t *testing.T) {
+	var testcases = []struct {
+		Name           string
+		Raw            map[string]string
+		ExpectedHashes map[string]int // Key -> expected number of hashes
+	}{
+		{
+			Name: "rule with duplicate alternatives producing same hash",
+			Raw: map[string]string{
+				"given":  "John",
+				"family": "Doe",
+			},
+			ExpectedHashes: map[string]int{
+				"fullname:given-family": 1,
+			},
+		},
+		{
+			Name: "rule with all components present",
+			Raw: map[string]string{
+				"given":  "John",
+				"family": "Doe",
+			},
+			ExpectedHashes: map[string]int{
+				"fullname:given-family": 1,
+			},
+		},
+		{
+			Name: "rule with missing component (family)",
+			Raw: map[string]string{
+				"given": "John",
+			},
+			ExpectedHashes: map[string]int{
+				"fullname:given-family": 0,
+			},
+		},
+		{
+			Name: "rule with empty component value (considered missing)",
+			Raw: map[string]string{
+				"given":  "John",
+				"family": "",
+			},
+			ExpectedHashes: map[string]int{
+				"fullname:given-family": 0,
+			},
+		},
+		{
+			Name: "rule with component that has no trustworthy alternatives",
+			Raw: map[string]string{
+				"given":  "John",
+				"family": "NoAlts",
+			},
+			ExpectedHashes: map[string]int{
+				"fullname:given-family": 0,
+			},
+		},
+		{
+			Name: "multiple rules, some complete some incomplete",
+			Raw: map[string]string{
+				"given": "John",
+				"city":  "New York",
+			},
+			ExpectedHashes: map[string]int{
+				"fullname:given-family": 0,
+				"location:city":         1,
+			},
+		},
+	}
+
+	lower, _ := normalization.New("lowercase")
+
+	// A custom alternatives function that returns empty for "NoAlts" and returns duplicate values otherwise
+	testAltsFn := func(v string, key string, limit int) []demographicalts.DemographicAlternative {
+		if v == "noalts" {
+			return []demographicalts.DemographicAlternative{}
+		}
+
+		return []demographicalts.DemographicAlternative{
+			{Label: key, Text: v},
+			{Label: key, Text: v},
+		}
+	}
+
+	testRules := &rules.RuleSet{
+		Normalizations: &normalization.NormalizationSequence{Seq: []normalization.Normalization{lower}},
+		Rules: []rules.Rule{
+			{Label: "fullname", Components: []rules.RuleDemographic{
+				{Label: "given", Key: "given"},
+				{Label: "family", Key: "family", Alternatives: testAltsFn},
+			}},
+			{Label: "location", Components: []rules.RuleDemographic{
+				{Label: "city", Key: "city", Alternatives: testAltsFn},
+			}},
+		},
+	}
+
+	noop, _ := hashing.New("Noop")
+	matcher, _ := rulematcher.New(
+		testRules,
+		false,
+		noop.HashFunc,
+		[]byte{},
+		plaintextcomponent.PlaintextHashToString,
+	)
+
+	for _, tc := range testcases {
+		t.Run(tc.Name, func(t *testing.T) {
+			raw := &match.Demographics{Raw: tc.Raw}
+			hashed, _, _ := matcher.HashDemographics(raw)
+
+			for key, count := range tc.ExpectedHashes {
+				actual := len(hashed.Hashes[key])
+				if actual != count {
+					t.Errorf("For key %s, expected %d hashes, got %d", key, count, actual)
+				}
+			}
+		})
+	}
+}
