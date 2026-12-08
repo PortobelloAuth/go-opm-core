@@ -20,6 +20,12 @@ focused concern.
 This project is licensed under the Apache License 2.0 - see the
 [LICENSE](LICENSE.md) file for details.
 
+## Resources
+
+- [CMS Health Tech Ecosystem Patient Matching
+  specification](https://patientmatching.org/) (v3.4.1) — Portobello Health
+  Systems is a contributor to this specification.
+
 ## Concepts
 
 The top level package exposes two functions, `Match()` and `PlaintextMatch()`.
