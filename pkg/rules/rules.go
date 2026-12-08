@@ -2,6 +2,7 @@ package rules
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/PortobelloAuth/go-opm-core/pkg/demographicalts"
 	"github.com/PortobelloAuth/go-opm-core/pkg/normalization"
@@ -31,8 +32,9 @@ type Rule struct {
 // distinct FlattenedRule for each demographic alternative of each Rule Demographic
 // that exists between the root of the RuleSet and the leaf Rule Demographics.
 type FlattenedRule struct {
-	Label      string
-	Components []RuleDemographic
+	Label        string
+	Components   []RuleDemographic
+	IsConstraint bool
 }
 
 type FlattenedRuleSet []FlattenedRule
@@ -43,6 +45,18 @@ type RuleSet struct {
 	Normalizations *normalization.NormalizationSequence
 	// any Rule in a RuleSet may match
 	Rules []Rule
+	// a Constraint is effectively a Rule that negates a Match if its components exist
+	// in the hashes being compared, but they do not match. This is similar to a normal
+	// Rule except that a normal Rule creates a Match if its components exist in the
+	// hashes being compared and they do match.
+	// NOTE: when flattened, a Constraint combined with a Rule will generate a
+	// FlattenedRule with IsConstraint set.
+	Constraints []Rule
+}
+
+type ruleOrConstraint struct {
+	Rule         Rule
+	IsConstraint bool
 }
 
 // Flatten walks the tree of Rules in the Rule Set and creates a simple
@@ -50,7 +64,22 @@ type RuleSet struct {
 func (rs *RuleSet) Flatten() (FlattenedRuleSet, error) {
 	flat := make(FlattenedRuleSet, 0)
 
-	for _, r := range rs.Rules {
+	// Collect our Rules and Constraints so we don't have to copy / paste flattening logic
+	rulesAndConstraints := slices.Collect(func(yield func(ruleOrConstraint) bool) {
+		for _, r := range rs.Rules {
+			if !yield(ruleOrConstraint{Rule: r, IsConstraint: false}) {
+				return
+			}
+		}
+		for _, c := range rs.Constraints {
+			if !yield(ruleOrConstraint{Rule: c, IsConstraint: true}) {
+				return
+			}
+		}
+	})
+
+	for _, rc := range rulesAndConstraints {
+		r := rc.Rule
 		var err error
 		child := make(FlattenedRuleSet, 0)
 		if r.Set != nil {
@@ -91,15 +120,17 @@ func (rs *RuleSet) Flatten() (FlattenedRuleSet, error) {
 			// for every FlattenedRule in the child FlattenedRuleSet create a new FlattenedRule for
 			// each component from the current RuleSet in the current FlattenedRuleSet
 			flat = append(flat, FlattenedRule{
-				Label:      fmt.Sprintf("%s:%s", label, cfr.Label),
-				Components: append(layerComponents, cfr.Components...),
+				Label:        fmt.Sprintf("%s:%s", label, cfr.Label),
+				Components:   append(layerComponents, cfr.Components...),
+				IsConstraint: rc.IsConstraint || cfr.IsConstraint,
 			})
 		}
 		if len(child) == 0 {
 			// for rules with no children, just create a flattened rule
 			flat = append(flat, FlattenedRule{
-				Label:      fmt.Sprintf("%s", label),
-				Components: layerComponents,
+				Label:        fmt.Sprintf("%s", label),
+				Components:   layerComponents,
+				IsConstraint: rc.IsConstraint,
 			})
 		}
 	}
