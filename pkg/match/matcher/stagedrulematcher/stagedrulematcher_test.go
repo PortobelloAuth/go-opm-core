@@ -11,6 +11,7 @@ import (
 	"github.com/PortobelloAuth/go-opm-core/pkg/match"
 	"github.com/PortobelloAuth/go-opm-core/pkg/match/matcher/plaintextcomponent"
 	"github.com/PortobelloAuth/go-opm-core/pkg/match/matcher/stagedrulematcher"
+	"github.com/PortobelloAuth/go-opm-core/pkg/match/matchingrules"
 	"github.com/PortobelloAuth/go-opm-core/pkg/normalization"
 	"github.com/PortobelloAuth/go-opm-core/pkg/rules"
 )
@@ -28,8 +29,8 @@ func TestMatch(t *testing.T) {
 				"family": "García",
 			},
 			Hashes: map[string][]string{
-				"fullname:given-family":      {"maria|garcía"},
-				"fullname:given-family|fold": {"maria|garcia"},
+				"fullname%given:family":      {"maria|garcía"},
+				"fullname%given:family|fold": {"maria|garcia"},
 			},
 		},
 		{
@@ -39,8 +40,8 @@ func TestMatch(t *testing.T) {
 				"family": "López",
 			},
 			Hashes: map[string][]string{
-				"fullname:given-family":      {"josé|lópez"},
-				"fullname:given-family|fold": {"josé|lopez"},
+				"fullname%given:family":      {"josé|lópez"},
+				"fullname%given:family|fold": {"josé|lopez"},
 			},
 		},
 		{
@@ -50,7 +51,7 @@ func TestMatch(t *testing.T) {
 				"family": "Jones",
 			},
 			Hashes: map[string][]string{
-				"fullname:given-family": {"myra|jones"},
+				"fullname%given:family": {"myra|jones"},
 			},
 		},
 	}
@@ -65,15 +66,21 @@ func TestMatch(t *testing.T) {
 		t.Fatalf("Failed to initialize %s alternatives function", "diacritics")
 	}
 
-	testRules := &rules.RuleSet{
-		Normalizations: &normalization.NormalizationSequence{Seq: []normalization.Normalization{lower}},
-		Rules: []rules.Rule{
-			{Label: "fullname", Components: []rules.RuleDemographic{
-				{Label: "given", Key: "given"},
-				{Label: "family", Key: "family", Alternatives: diacritics},
-			}},
+	mr, _ := matchingrules.New([]matchingrules.Stage{
+		{
+			Name: "fullname",
+			Rules: rules.RuleSet{
+				Normalizations: &normalization.NormalizationSequence{Seq: []normalization.Normalization{lower}},
+				Rules: []rules.Rule{
+					{Label: "fullname", Components: []rules.RuleDemographic{
+						{Label: "given", Key: "given"},
+						{Label: "family", Key: "family", Alternatives: diacritics},
+					}},
+				},
+			},
+			Requires: []string{},
 		},
-	}
+	})
 
 	noop, err := hashing.New("Noop")
 	if err != nil {
@@ -81,7 +88,7 @@ func TestMatch(t *testing.T) {
 	}
 
 	matcher, err := stagedrulematcher.New(
-		testRules,
+		mr,
 		false,
 		noop.HashFunc,
 		// empty salt does not matter for noop
@@ -179,8 +186,8 @@ func TestMatchWithErrors(t *testing.T) {
 				"error":  "",
 			},
 			Hashes: map[string][]string{
-				"fullname:given-family":      {"maria|garcía"},
-				"fullname:given-family|fold": {"maria|garcia"},
+				"fullname%given:family":      {"maria|garcía"},
+				"fullname%given:family|fold": {"maria|garcia"},
 			},
 			Result: true,
 			Error:  nil,
@@ -193,8 +200,8 @@ func TestMatchWithErrors(t *testing.T) {
 				"error":  "normalization",
 			},
 			Hashes: map[string][]string{
-				"fullname:given-family":      {"josé|lópez"},
-				"fullname:given-family|fold": {"josé|lopez"},
+				"fullname%given:family":      {"josé|lópez"},
+				"fullname%given:family|fold": {"josé|lopez"},
 			},
 			Result: true,
 			Error:  testNormalizationError,
@@ -207,7 +214,7 @@ func TestMatchWithErrors(t *testing.T) {
 				"error":  "hashing",
 			},
 			Hashes: map[string][]string{
-				"fullname:given-family": {"myra|jones"},
+				"fullname%given:family": {"myra|jones"},
 			},
 			Result: true,
 			Error:  testHashError,
@@ -220,7 +227,7 @@ func TestMatchWithErrors(t *testing.T) {
 				"error":  "hashing",
 			},
 			Hashes: map[string][]string{
-				"fullname:given-family": {"adam|smith"},
+				"fullname%given:family": {"adam|smith"},
 			},
 			Result: false,
 			Error:  testHashError,
@@ -247,21 +254,34 @@ func TestMatchWithErrors(t *testing.T) {
 		t.Fatalf("Failed to initialize %s alternatives function", "diacritics")
 	}
 
-	testRules := &rules.RuleSet{
-		Normalizations: &normalization.NormalizationSequence{Seq: []normalization.Normalization{errnorm, lower}},
-		Rules: []rules.Rule{
-			{Label: "fullname", Components: []rules.RuleDemographic{
-				{Label: "given", Key: "given"},
-				{Label: "family", Key: "family", Alternatives: diacritics},
-			}},
-			{Label: "other", Components: []rules.RuleDemographic{
-				{Label: "error", Key: "error"},
-			}},
+	mr, _ := matchingrules.New([]matchingrules.Stage{
+		{
+			Name: "fullname",
+			Rules: rules.RuleSet{
+				Rules: []rules.Rule{
+					{Label: "fullname", Components: []rules.RuleDemographic{
+						{Label: "given", Key: "given"},
+						{Label: "family", Key: "family", Alternatives: diacritics},
+					}},
+				},
+			},
+			Requires: []string{},
 		},
-	}
+		{
+			Name: "other",
+			Rules: rules.RuleSet{
+				Rules: []rules.Rule{
+					{Label: "other", Components: []rules.RuleDemographic{
+						{Label: "error", Key: "error"},
+					}},
+				},
+			},
+			Requires: []string{},
+		},
+	}, matchingrules.WithNormalizations(&normalization.NormalizationSequence{Seq: []normalization.Normalization{errnorm, lower}}))
 
 	matcher, err := stagedrulematcher.New(
-		testRules,
+		mr,
 		false,
 		errNoop.HashFunc,
 		// empty salt does not matter for noop
@@ -388,7 +408,7 @@ func TestMatchWithAllValuesNormalizedToBlanks(t *testing.T) {
 		t.Fatalf("Failed to initialize test emptying normalization")
 	}
 
-	testRules := &rules.RuleSet{
+	testRules := rules.RuleSet{
 		Normalizations: &normalization.NormalizationSequence{Seq: []normalization.Normalization{emptynorm}},
 		Rules: []rules.Rule{
 			{Label: "fullname", Components: []rules.RuleDemographic{
@@ -402,13 +422,26 @@ func TestMatchWithAllValuesNormalizedToBlanks(t *testing.T) {
 		},
 	}
 
+	testStages := []matchingrules.Stage{
+		{
+			Name:     "fullname",
+			Rules:    testRules,
+			Requires: []string{},
+		},
+	}
+
+	testMatchingRules, err := matchingrules.New(testStages)
+	if err != nil {
+		t.Fatalf("Unable to instatiate test matching rules: %s", err)
+	}
+
 	noop, err := hashing.New("Noop")
 	if err != nil {
 		t.Fatalf("Unable to instatiate Noop (non-)hashing algorithm: %s", err)
 	}
 
 	matcher, err := stagedrulematcher.New(
-		testRules,
+		testMatchingRules,
 		false,
 		noop.HashFunc,
 		// empty salt does not matter for noop
@@ -465,7 +498,7 @@ func TestHashDemographicsCompleteness(t *testing.T) {
 				"family": "Doe",
 			},
 			ExpectedHashes: map[string]int{
-				"fullname:given-family": 1,
+				"fullname%given:family": 1,
 			},
 		},
 		{
@@ -475,7 +508,7 @@ func TestHashDemographicsCompleteness(t *testing.T) {
 				"family": "Doe",
 			},
 			ExpectedHashes: map[string]int{
-				"fullname:given-family": 1,
+				"fullname%given:family": 1,
 			},
 		},
 		{
@@ -484,7 +517,7 @@ func TestHashDemographicsCompleteness(t *testing.T) {
 				"given": "John",
 			},
 			ExpectedHashes: map[string]int{
-				"fullname:given-family": 0,
+				"fullname%given:family": 0,
 			},
 		},
 		{
@@ -494,7 +527,7 @@ func TestHashDemographicsCompleteness(t *testing.T) {
 				"family": "",
 			},
 			ExpectedHashes: map[string]int{
-				"fullname:given-family": 0,
+				"fullname%given:family": 0,
 			},
 		},
 		{
@@ -504,7 +537,7 @@ func TestHashDemographicsCompleteness(t *testing.T) {
 				"family": "NoAlts",
 			},
 			ExpectedHashes: map[string]int{
-				"fullname:given-family": 0,
+				"fullname%given:family": 0,
 			},
 		},
 		{
@@ -514,8 +547,8 @@ func TestHashDemographicsCompleteness(t *testing.T) {
 				"city":  "New York",
 			},
 			ExpectedHashes: map[string]int{
-				"fullname:given-family": 0,
-				"location:city":         1,
+				"fullname%given:family": 0,
+				"location%city":         1,
 			},
 		},
 	}
@@ -534,7 +567,7 @@ func TestHashDemographicsCompleteness(t *testing.T) {
 		}
 	}
 
-	testRules := &rules.RuleSet{
+	testRules := rules.RuleSet{
 		Normalizations: &normalization.NormalizationSequence{Seq: []normalization.Normalization{lower}},
 		Rules: []rules.Rule{
 			{Label: "fullname", Components: []rules.RuleDemographic{
@@ -547,9 +580,22 @@ func TestHashDemographicsCompleteness(t *testing.T) {
 		},
 	}
 
+	testStages := []matchingrules.Stage{
+		{
+			Name:     "fullname",
+			Rules:    testRules,
+			Requires: []string{},
+		},
+	}
+
+	testMatchingRules, err := matchingrules.New(testStages)
+	if err != nil {
+		t.Fatalf("Unable to instatiate test matching rules: %s", err)
+	}
+
 	noop, _ := hashing.New("Noop")
 	matcher, _ := stagedrulematcher.New(
-		testRules,
+		testMatchingRules,
 		false,
 		noop.HashFunc,
 		[]byte{},

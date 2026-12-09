@@ -93,10 +93,10 @@ func (rs *RuleSet) Flatten() (FlattenedRuleSet, error) {
 		}
 		layerComponents := make([]RuleDemographic, 0)
 		label := r.Label
-		hyphen := ""
+		marker := ""
 		for _, rd := range r.Components {
 			if len(r.Label) < 1 {
-				label = fmt.Sprintf("%s%s%s", label, hyphen, rd.Key)
+				label = fmt.Sprintf("%s%s%s", label, marker, rd.Key)
 			}
 
 			mergedseq := make([]normalization.Normalization, 0)
@@ -114,13 +114,13 @@ func (rs *RuleSet) Flatten() (FlattenedRuleSet, error) {
 				Alternatives:   rd.Alternatives,
 				Limit:          rd.Limit,
 			})
-			hyphen = "-"
+			marker = "+"
 		}
 		for _, cfr := range child {
 			// for every FlattenedRule in the child FlattenedRuleSet create a new FlattenedRule for
 			// each component from the current RuleSet in the current FlattenedRuleSet
 			flat = append(flat, FlattenedRule{
-				Label:        fmt.Sprintf("%s:%s", label, cfr.Label),
+				Label:        fmt.Sprintf("%s>%s", label, cfr.Label),
 				Components:   append(layerComponents, cfr.Components...),
 				IsConstraint: rc.IsConstraint || cfr.IsConstraint,
 			})

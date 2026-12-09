@@ -8,7 +8,7 @@ import (
 )
 
 func TestRuleSetFlatten(t *testing.T) {
-	expectedLabel := "given-birthDate-email"
+	expectedLabel := "given+birthDate+email"
 
 	lowercase, err := normalization.New("lowercase")
 	if err != nil {

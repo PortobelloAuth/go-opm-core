@@ -28,8 +28,8 @@ func TestMatch(t *testing.T) {
 				"family": "García",
 			},
 			Hashes: map[string][]string{
-				"fullname:given-family":      {"maria|garcía"},
-				"fullname:given-family|fold": {"maria|garcia"},
+				"fullname%given:family":      {"maria|garcía"},
+				"fullname%given:family|fold": {"maria|garcia"},
 			},
 		},
 		{
@@ -39,8 +39,8 @@ func TestMatch(t *testing.T) {
 				"family": "López",
 			},
 			Hashes: map[string][]string{
-				"fullname:given-family":      {"josé|lópez"},
-				"fullname:given-family|fold": {"josé|lopez"},
+				"fullname%given:family":      {"josé|lópez"},
+				"fullname%given:family|fold": {"josé|lopez"},
 			},
 		},
 		{
@@ -50,7 +50,7 @@ func TestMatch(t *testing.T) {
 				"family": "Jones",
 			},
 			Hashes: map[string][]string{
-				"fullname:given-family": {"myra|jones"},
+				"fullname%given:family": {"myra|jones"},
 			},
 		},
 	}
@@ -179,8 +179,8 @@ func TestMatchWithErrors(t *testing.T) {
 				"error":  "",
 			},
 			Hashes: map[string][]string{
-				"fullname:given-family":      {"maria|garcía"},
-				"fullname:given-family|fold": {"maria|garcia"},
+				"fullname%given:family":      {"maria|garcía"},
+				"fullname%given:family|fold": {"maria|garcia"},
 			},
 			Result: true,
 			Error:  nil,
@@ -193,8 +193,8 @@ func TestMatchWithErrors(t *testing.T) {
 				"error":  "normalization",
 			},
 			Hashes: map[string][]string{
-				"fullname:given-family":      {"josé|lópez"},
-				"fullname:given-family|fold": {"josé|lopez"},
+				"fullname%given:family":      {"josé|lópez"},
+				"fullname%given:family|fold": {"josé|lopez"},
 			},
 			Result: true,
 			Error:  testNormalizationError,
@@ -207,7 +207,7 @@ func TestMatchWithErrors(t *testing.T) {
 				"error":  "hashing",
 			},
 			Hashes: map[string][]string{
-				"fullname:given-family": {"myra|jones"},
+				"fullname%given:family": {"myra|jones"},
 			},
 			Result: true,
 			Error:  testHashError,
@@ -220,7 +220,7 @@ func TestMatchWithErrors(t *testing.T) {
 				"error":  "hashing",
 			},
 			Hashes: map[string][]string{
-				"fullname:given-family": {"adam|smith"},
+				"fullname%given:family": {"adam|smith"},
 			},
 			Result: false,
 			Error:  testHashError,
@@ -465,7 +465,7 @@ func TestHashDemographicsCompleteness(t *testing.T) {
 				"family": "Doe",
 			},
 			ExpectedHashes: map[string]int{
-				"fullname:given-family": 1,
+				"fullname%given:family": 1,
 			},
 		},
 		{
@@ -475,7 +475,7 @@ func TestHashDemographicsCompleteness(t *testing.T) {
 				"family": "Doe",
 			},
 			ExpectedHashes: map[string]int{
-				"fullname:given-family": 1,
+				"fullname%given:family": 1,
 			},
 		},
 		{
@@ -484,7 +484,7 @@ func TestHashDemographicsCompleteness(t *testing.T) {
 				"given": "John",
 			},
 			ExpectedHashes: map[string]int{
-				"fullname:given-family": 0,
+				"fullname%given:family": 0,
 			},
 		},
 		{
@@ -494,7 +494,7 @@ func TestHashDemographicsCompleteness(t *testing.T) {
 				"family": "",
 			},
 			ExpectedHashes: map[string]int{
-				"fullname:given-family": 0,
+				"fullname%given:family": 0,
 			},
 		},
 		{
@@ -504,7 +504,7 @@ func TestHashDemographicsCompleteness(t *testing.T) {
 				"family": "NoAlts",
 			},
 			ExpectedHashes: map[string]int{
-				"fullname:given-family": 0,
+				"fullname%given:family": 0,
 			},
 		},
 		{
@@ -514,8 +514,8 @@ func TestHashDemographicsCompleteness(t *testing.T) {
 				"city":  "New York",
 			},
 			ExpectedHashes: map[string]int{
-				"fullname:given-family": 0,
-				"location:city":         1,
+				"fullname%given:family": 0,
+				"location%city":         1,
 			},
 		},
 	}

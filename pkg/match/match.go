@@ -4,6 +4,8 @@ import "fmt"
 
 type MatchResult struct {
 	Matched bool
+	// Potential is true if at least one intermediate stage matched, but no terminal stage matched.
+	Potential bool
 	// Detail contains information about which specifc demographics were and were not matched
 	Detail map[string]bool
 	// HashError contains any normalization and hashing errors encountering during hashing.

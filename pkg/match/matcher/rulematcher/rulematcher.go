@@ -121,7 +121,7 @@ func (m *Matcher) HashDemographics(raw *match.Demographics) (*match.HashedDemogr
 
 						if len(partials) == 0 {
 							if !yield(RuleValuePartial{
-								Label: fmt.Sprintf("%s:%s", flatrule.Label, a.Label),
+								Label: fmt.Sprintf("%s%%%s", flatrule.Label, a.Label),
 								Value: a.Text,
 							}) {
 								return
@@ -129,7 +129,7 @@ func (m *Matcher) HashDemographics(raw *match.Demographics) (*match.HashedDemogr
 						} else {
 							for _, p := range partials {
 								if !yield(RuleValuePartial{
-									Label: fmt.Sprintf("%s-%s", p.Label, a.Label),
+									Label: fmt.Sprintf("%s:%s", p.Label, a.Label),
 									Value: fmt.Sprintf("%s|%s", p.Value, a.Text),
 								}) {
 									return
@@ -202,8 +202,10 @@ func (m *Matcher) Match(calc, comp *match.HashedDemographics) (*match.MatchResul
 		labelhashes = map[string]string{}
 	}
 
-	// the rule label and its hash must exist in both, so we can iterate just one and be just fine
+	// the rule label and its hash must exist in both, so we can iterate just one and be just fine.
+	// We use calc because we know it will generate all of the local hashes that we have.
 	for labelhash, rulehashes := range calc.Hashes {
+		fmt.Printf("Key (label): %s\n", labelhash)
 		comphashes, ok := comp.Hashes[labelhash]
 		if !ok {
 			continue

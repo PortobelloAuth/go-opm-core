@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/PortobelloAuth/go-opm-core/pkg/normalization"
 	"github.com/PortobelloAuth/go-opm-core/pkg/rules"
 )
 
@@ -21,32 +22,134 @@ type FlattenedMatchingRule struct {
 type FlattenedMatchingRuleSet []FlattenedMatchingRule
 
 type MatchingRules struct {
-	Stages          []Stage
-	flattenedStages FlattenedMatchingRuleSet
+	stages         []Stage
+	normalizations *normalization.NormalizationSequence
+	flattenedRules FlattenedMatchingRuleSet
+	rulesByStage   map[string]FlattenedMatchingRuleSet
+	terminalStages map[string]bool
 }
 
-/*
-1. select a target stage
-2. record the stage as "seen"
-3. find it in our list of stages
-4. look at the stage's requires list
-5. for each item in the requires list recurse
-5a. error on require loop
-record the order
+type MatchingRulesOpts struct {
+	Normalizations *normalization.NormalizationSequence
+}
 
-Treat this as a stable sort function, comparing A and B:
-1. walk A's dependency list as above; if B appears, B sorts first
-  - store complete dependency lists as an optimization during the process
+type MatchingRulesOption func(*MatchingRulesOpts) error
 
-2. if A has fewer dependencies in its complete list than B, A sorts first
-  - technically we don't care about ties, but maintain original order
-*/
+func WithNormalizations(n *normalization.NormalizationSequence) MatchingRulesOption {
+	return func(mr *MatchingRulesOpts) error {
+		mr.Normalizations = n
+		return nil
+	}
+}
+
 var notFound = fmt.Errorf("stage not found")
 
+// New creates a new MatchingRules instance, sorting stages and flattening rules.
+func New(stages []Stage, opts ...MatchingRulesOption) (*MatchingRules, error) {
+	mr := &MatchingRules{
+		stages:       make([]Stage, len(stages)),
+		rulesByStage: make(map[string]FlattenedMatchingRuleSet),
+	}
+	copy(mr.stages, stages)
+
+	optionSet := &MatchingRulesOpts{}
+
+	for _, optFn := range opts {
+		err := optFn(optionSet)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	mr.normalizations = optionSet.Normalizations
+
+	// 1. Sort stages by dependency
+	if err := mr.sortStages(); err != nil {
+		return nil, err
+	}
+
+	// 2. Pre-calculate terminal stages
+	mr.terminalStages = make(map[string]bool)
+	for _, stg := range mr.stages {
+		// start with the assumption that all stages are terminal...
+		mr.terminalStages[stg.Name] = true
+	}
+	for _, stg := range mr.stages {
+		for _, reqName := range stg.Requires {
+			// ...then remove stages that appear as a dependency of another stage
+			delete(mr.terminalStages, reqName)
+		}
+	}
+
+	// 3. Flatten all rules and group them by stage
+	allFlattened := FlattenedMatchingRuleSet{}
+	for _, s := range mr.stages {
+		mergedseq := make([]normalization.Normalization, 0)
+		if mr.normalizations != nil && len(mr.normalizations.Seq) > 0 {
+			mergedseq = append(mergedseq, mr.normalizations.Seq...)
+			if s.Rules.Normalizations != nil && len(s.Rules.Normalizations.Seq) > 0 {
+				mergedseq = append(mergedseq, s.Rules.Normalizations.Seq...)
+			}
+			s.Rules.Normalizations = &normalization.NormalizationSequence{Seq: mergedseq}
+		}
+		flatStgRules, err := s.Rules.Flatten()
+		if err != nil {
+			return nil, fmt.Errorf("failed to flatten rules for stage %q: %w", s.Name, err)
+		}
+
+		stageRules := FlattenedMatchingRuleSet{}
+		for _, flatrule := range flatStgRules {
+			fr := FlattenedMatchingRule{
+				Rule:  flatrule,
+				Stage: s.Name,
+			}
+			stageRules = append(stageRules, fr)
+			allFlattened = append(allFlattened, fr)
+		}
+		mr.rulesByStage[s.Name] = stageRules
+	}
+	mr.flattenedRules = allFlattened
+
+	return mr, nil
+}
+
+func (mr *MatchingRules) Stages() []Stage {
+	return mr.stages
+}
+
+// GetRulesForStages returns the flattened rules for the specified stages.
+// If names is empty or nil, it returns the flattened rules for all stages.
+func (mr *MatchingRules) GetRulesForStages(names []string) (FlattenedMatchingRuleSet, error) {
+	if len(names) == 0 {
+		return mr.flattenedRules, nil
+	}
+
+	filtered := FlattenedMatchingRuleSet{}
+	for _, name := range names {
+		if rules, ok := mr.rulesByStage[name]; ok {
+			filtered = append(filtered, rules...)
+		}
+	}
+	return filtered, nil
+}
+
+// GetRulesForStage returns the flattened rules for a single stage.
+func (mr *MatchingRules) GetRulesForStage(name string) (FlattenedMatchingRuleSet, error) {
+	if rules, ok := mr.rulesByStage[name]; ok {
+		return rules, nil
+	}
+	return nil, fmt.Errorf("stage %q not found", name)
+}
+
+// IsTerminal returns true if the stage is a terminal stage.
+func (mr *MatchingRules) IsTerminal(name string) bool {
+	return mr.terminalStages[name]
+}
+
 func (mr *MatchingRules) stageWithName(name string) (*Stage, error) {
-	for _, stg := range mr.Stages {
-		if stg.Name == name {
-			return &stg, nil
+	for i := range mr.stages {
+		if mr.stages[i].Name == name {
+			return &mr.stages[i], nil
 		}
 	}
 	return nil, notFound
@@ -62,24 +165,17 @@ func (mr *MatchingRules) stageDependencies(stg *Stage, known map[string][]string
 		if list != nil {
 			return list, nil
 		}
-		// we're already trying to resolve dependencies for this stage, meaning
-		// there is a dependency cycle.
 		return nil, fmt.Errorf("dependency cycle detected in matching rule stages at name %q", stg.Name)
 	}
 
-	// set the stg.Name key to nil as a sentinel value that indicates
-	// that the list of dependencies is in the process of being
-	// resolved for that name
-	known[stg.Name] = nil
-
+	known[stg.Name] = nil // sentinel
 	if len(stg.Requires) == 0 {
-		// nothing to resolve, just send an empty list
 		empty := make([]string, 0)
 		known[stg.Name] = empty
 		return empty, nil
 	}
 
-	found := make([]string, 0)
+	foundMap := make(map[string]bool)
 	for _, req := range stg.Requires {
 		rstg, err := mr.stageWithName(req)
 		if err != nil {
@@ -87,59 +183,55 @@ func (mr *MatchingRules) stageDependencies(stg *Stage, known map[string][]string
 		}
 		required, err := mr.stageDependencies(rstg, known)
 		if err != nil {
-			// just return the not found error for the stage that wasn't found
 			return nil, err
 		}
-		found = append(found, required...)
+		for _, r := range required {
+			foundMap[r] = true
+		}
+		foundMap[req] = true
+	}
+
+	found := make([]string, 0, len(foundMap))
+	for k := range foundMap {
+		found = append(found, k)
 	}
 
 	known[stg.Name] = found
 	return found, nil
 }
 
-func (mr *MatchingRules) flatten(stages ...string) (FlattenedMatchingRuleSet, error) {
-	stageMap := make(map[string]Stage, 0)
-
-	// TODO: handle psuedo-stages for blocking vs. matching and "finished"
-	// TODO: sort the stages by dependency
-	known := make(map[string][]string, 0)
-	for _, stg := range mr.Stages {
-		_, exists := stageMap[stg.Name]
-		if exists {
-			return nil, fmt.Errorf("unexpected duplicate stage name: %s", stg.Name)
-		}
-		stageMap[stg.Name] = stg
-		// the goal is to get all of the stages processed in the known map, rather
-		// than to handle the specific stage return values here.
-		_, err := mr.stageDependencies(&stg, known)
+func (mr *MatchingRules) sortStages() error {
+	known := make(map[string][]string)
+	for i := range mr.stages {
+		_, err := mr.stageDependencies(&mr.stages[i], known)
 		if err != nil {
-			return nil, fmt.Errorf("error processing matching rule stages: %w", err)
+			return err
 		}
 	}
 
-	// get FlattenedRuleSets for the named stages (or all if nil)
-	frs := FlattenedMatchingRuleSet{}
-	// TODO: our matcher needs to keep track of whether the hash it is building up has used a fuzzy
-	// value already of not. This likely implies that Rules have the ability to run some logic
-	// before using a demographicalt - checking the stage, whether fuzzy vlaues have been used, etc.
-	for _, s := range mr.Stages {
-		if len(stages) == 0 || slices.Contains(stages, s.Name) {
-			flatStgRules, err := s.Rules.Flatten()
-			if err != nil {
-				return nil, err
-			}
-			for _, flatrule := range flatStgRules {
-				// NOTE: we are using a specialized type that carries both the flat rule and the stage name.
-				// The stage name doesn't make sense as part of the rule.FlattenedRule itself because the
-				// rules package doesn't know about stages and flattened rules are built up from the RuleSet
-				// tree. But we need the stages here, at the top level, to help sort out what we're working
-				// on and when.
-				frs = append(frs, FlattenedMatchingRule{
-					Rule:  flatrule,
-					Stage: s.Name,
-				})
-			}
+	slices.SortStableFunc(mr.stages, func(a, b Stage) int {
+		aDeps := known[a.Name]
+		bDeps := known[b.Name]
+
+		// If B is in A's dependencies, B must come before A
+		if slices.Contains(aDeps, b.Name) {
+			return 1
 		}
-	}
-	return frs, nil
+		// If A is in B's dependencies, A must come before B
+		if slices.Contains(bDeps, a.Name) {
+			return -1
+		}
+
+		// If no dependency relationship, use the number of dependencies as tie-breaker
+		if len(aDeps) < len(bDeps) {
+			return -1
+		}
+		if len(aDeps) > len(bDeps) {
+			return 1
+		}
+
+		return 0
+	})
+
+	return nil
 }
