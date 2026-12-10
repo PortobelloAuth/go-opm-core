@@ -619,3 +619,95 @@ func TestHashDemographicsCompleteness(t *testing.T) {
 		})
 	}
 }
+
+func TestMatchConstraints(t *testing.T) {
+	lower, _ := normalization.New("lowercase")
+	noop, _ := hashing.New("Noop")
+
+	mr, _ := matchingrules.New([]matchingrules.Stage{
+		{
+			Name: "fullname",
+			Rules: rules.RuleSet{
+				Normalizations: &normalization.NormalizationSequence{Seq: []normalization.Normalization{lower}},
+				Rules: []rules.Rule{
+					{Label: "fullname", Components: []rules.RuleDemographic{
+						{Label: "given", Key: "given"},
+						{Label: "family", Key: "family"},
+					}},
+				},
+				Constraints: []rules.Rule{
+					{Label: "fullname_constraint", Components: []rules.RuleDemographic{
+						{Label: "suffix", Key: "suffix"},
+					}},
+				},
+			},
+			Requires: []string{},
+		},
+	})
+
+	matcher, _ := stagedrulematcher.New(mr, false, noop.HashFunc, []byte{}, plaintextcomponent.PlaintextHashToString)
+
+	t.Run("constraint satisfied (hashes match)", func(t *testing.T) {
+		rawA := map[string]string{"given": "Maria", "family": "Garcia", "suffix": "Jr"}
+		rawB := map[string]string{"given": "maria", "family": "garcia", "suffix": "jr"}
+
+		hashedA, _, _ := matcher.HashDemographics(&match.Demographics{Raw: rawA})
+		hashedB, _, _ := matcher.HashDemographics(&match.Demographics{Raw: rawB})
+
+		result, err := matcher.Match(hashedB, hashedA)
+		if err != nil {
+			t.Fatalf("Unexpected error: %s", err)
+		}
+		if !result.Matched {
+			t.Errorf("Expected match, got %v", result)
+		}
+	})
+
+	t.Run("constraint violated (hashes mismatch)", func(t *testing.T) {
+		rawA := map[string]string{"given": "Maria", "family": "Garcia", "suffix": "Jr"}
+		rawB := map[string]string{"given": "Maria", "family": "Garcia", "suffix": "Sr"}
+
+		hashedA, _, _ := matcher.HashDemographics(&match.Demographics{Raw: rawA})
+		hashedB, _, _ := matcher.HashDemographics(&match.Demographics{Raw: rawB})
+
+		result, err := matcher.Match(hashedB, hashedA)
+		if err != nil {
+			t.Fatalf("Unexpected error: %s", err)
+		}
+		if result.Matched {
+			t.Errorf("Expected no match due to constraint violation, got %v", result)
+		}
+	})
+
+	t.Run("constraint not triggered (missing from comp)", func(t *testing.T) {
+		rawA := map[string]string{"given": "Maria", "family": "Garcia", "suffix": "Jr"}
+		rawB := map[string]string{"given": "maria", "family": "garcia"} // 'suffix' missing in B
+
+		hashedA, _, _ := matcher.HashDemographics(&match.Demographics{Raw: rawA})
+		hashedB, _, _ := matcher.HashDemographics(&match.Demographics{Raw: rawB})
+
+		result, err := matcher.Match(hashedB, hashedA)
+		if err != nil {
+			t.Fatalf("Unexpected error: %s", err)
+		}
+		if !result.Matched {
+			t.Errorf("Expected match (constraint should not trigger if missing in comp), got %v", result)
+		}
+	})
+
+	t.Run("constraint not triggered (missing from calc)", func(t *testing.T) {
+		rawA := map[string]string{"given": "Maria", "family": "Garcia"} // 'suffix' missing in A
+		rawB := map[string]string{"given": "maria", "family": "garcia", "suffix": "Jr"}
+
+		hashedA, _, _ := matcher.HashDemographics(&match.Demographics{Raw: rawA})
+		hashedB, _, _ := matcher.HashDemographics(&match.Demographics{Raw: rawB})
+
+		result, err := matcher.Match(hashedB, hashedA)
+		if err != nil {
+			t.Fatalf("Unexpected error: %s", err)
+		}
+		if !result.Matched {
+			t.Errorf("Expected match (constraint should not trigger if missing in calc), got %v", result)
+		}
+	})
+}

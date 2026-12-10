@@ -37,10 +37,11 @@ func New(mr *matchingrules.MatchingRules, hashlabels bool, h hashing.HashFunc, s
 }
 
 type RuleValuePartial struct {
-	Stage       string
-	Label       string
-	Value       string
-	BlockingAlt bool
+	Stage        string
+	Label        string
+	Value        string
+	BlockingAlt  bool
+	IsConstraint bool
 }
 
 func (m *Matcher) hashAndEncode(v string) (string, error) {
@@ -147,20 +148,22 @@ func (m *Matcher) HashStages(raw *match.Demographics, stageNames []string) (*mat
 						// match, not a conclusive match.
 						if len(partials) == 0 {
 							if !yield(RuleValuePartial{
-								Stage:       fmr.Stage,
-								Label:       fmt.Sprintf("%s%%%s", flatrule.Label, a.Label),
-								Value:       a.Text,
-								BlockingAlt: a.Score == math.MaxInt16,
+								Stage:        fmr.Stage,
+								Label:        fmt.Sprintf("%s%%%s", flatrule.Label, a.Label),
+								Value:        a.Text,
+								BlockingAlt:  a.Score == math.MaxInt16,
+								IsConstraint: flatrule.IsConstraint,
 							}) {
 								return
 							}
 						} else {
 							for _, p := range partials {
 								if !yield(RuleValuePartial{
-									Stage:       fmr.Stage,
-									Label:       fmt.Sprintf("%s:%s", p.Label, a.Label),
-									Value:       fmt.Sprintf("%s|%s", p.Value, a.Text),
-									BlockingAlt: a.Score == math.MaxInt16,
+									Stage:        fmr.Stage,
+									Label:        fmt.Sprintf("%s:%s", p.Label, a.Label),
+									Value:        fmt.Sprintf("%s|%s", p.Value, a.Text),
+									BlockingAlt:  a.Score == math.MaxInt16,
+									IsConstraint: flatrule.IsConstraint,
 								}) {
 									return
 								}
@@ -225,6 +228,7 @@ func (m *Matcher) Match(calc, comp *match.HashedDemographics) (*match.MatchResul
 	matchedStages := make(map[string]bool)
 	blockingMatchedStages := make(map[string]bool)
 	knownStages := make(map[string]bool)
+	constraintViolatedStages := make(map[string]bool)
 
 	labelhashes, ok := calc.Aux.(map[string]RuleValuePartial)
 	if !ok {
@@ -235,7 +239,6 @@ func (m *Matcher) Match(calc, comp *match.HashedDemographics) (*match.MatchResul
 	for labelhash, rulehashes := range calc.Hashes {
 		partial, ok := labelhashes[labelhash]
 		if !ok {
-			fmt.Printf("%s labelhash not found in calculated hashes!?!?!\n", labelhash)
 			// This should not occur!
 			return nil, fmt.Errorf("No RuleValue information for calculated hash!")
 		}
@@ -243,13 +246,11 @@ func (m *Matcher) Match(calc, comp *match.HashedDemographics) (*match.MatchResul
 
 		comphashes, existsInComp := comp.Hashes[labelhash]
 		if !existsInComp {
-			fmt.Printf("%s labelhash not found in comparison hashes\n", labelhash)
 			// The sender sent nothing for this label
 			continue
 		}
 
 		matched := false
-		fmt.Printf("checking for rule hashes in comparison hashes:\n\t%v\n\t%v\n", rulehashes, comphashes)
 		for _, rh := range rulehashes {
 			if slices.Contains(comphashes, rh) {
 				matched = true
@@ -274,6 +275,9 @@ func (m *Matcher) Match(calc, comp *match.HashedDemographics) (*match.MatchResul
 			detail[label] = false
 			if m.HashLabels {
 				detail[labelhash] = false
+			}
+			if partial.IsConstraint {
+				constraintViolatedStages[partial.Stage] = true
 			}
 		}
 	}
@@ -312,7 +316,11 @@ func (m *Matcher) Match(calc, comp *match.HashedDemographics) (*match.MatchResul
 
 		confirmed := false
 		if hasKnownRule {
-			if hasMatchedRule && allRequiresMatched {
+			if constraintViolatedStages[stage.Name] {
+				detail[stage.Name] = false
+				confirmedFailedStages[stage.Name] = true
+				confirmed = true
+			} else if hasMatchedRule && allRequiresMatched {
 				if matchedStages[stage.Name] {
 					// A stage fully matches if:
 					// 1. At least one of its rules matched (and it wasn't a blocking match)
