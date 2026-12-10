@@ -20,3 +20,13 @@ another RuleSet; this enables the composition of Rules.
 - A Rule compares the output of the demographic data, with normalizations
   applied, split in to a fuzzy matching set, and then used to generate a hash or
   challenge
+
+### Constraints
+
+Constraints are a special type of Rule within a RuleSet that function as negative match conditions. A constraint is applied only if a positive match for the containing RuleSet or Stage has already been established.
+
+A constraint rule triggers a negation (denying the match) if and only if:
+1. The component exists in both the calculated demographics and the comparison demographics.
+2. The resulting hashes for that component do not match.
+
+If a component is missing from either the calculated or comparison demographics, the constraint does not trigger.
