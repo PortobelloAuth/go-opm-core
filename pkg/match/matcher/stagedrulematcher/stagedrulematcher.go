@@ -223,7 +223,9 @@ func (m *Matcher) HashStages(raw *match.Demographics, stageNames []string) (*mat
 }
 
 func (m *Matcher) Match(calc, comp *match.HashedDemographics) (*match.MatchResult, error) {
-	detail := make(map[string]bool)
+	ruledetail := make(map[string]bool)
+	constraintdetail := make(map[string]bool)
+	stagedetail := make(map[string]bool)
 	matchedStages := make(map[string]bool)
 	blockingMatchedStages := make(map[string]bool)
 	knownStages := make(map[string]bool)
@@ -266,21 +268,25 @@ func (m *Matcher) Match(calc, comp *match.HashedDemographics) (*match.MatchResul
 					matchedStages[p.Stage] = true
 				}
 				knownStages[p.Stage] = true
-				detail[p.Label] = true
+				ruledetail[p.Label] = true
 				if m.HashLabels {
-					detail[labelhash] = true
+					ruledetail[labelhash] = true
+				}
+				if p.IsConstraint {
+					constraintdetail[labelhash] = true
 				}
 			}
 		} else {
 			// The sender sent hashes for this label, but none matched
 			for _, p := range partials {
 				knownStages[p.Stage] = true
-				detail[p.Label] = false
+				ruledetail[p.Label] = false
 				if m.HashLabels {
-					detail[labelhash] = false
+					ruledetail[labelhash] = false
 				}
 				if p.IsConstraint {
 					constraintViolatedStages[p.Stage] = true
+					constraintdetail[labelhash] = false
 				}
 			}
 		}
@@ -318,7 +324,7 @@ func (m *Matcher) Match(calc, comp *match.HashedDemographics) (*match.MatchResul
 		confirmed := false
 		if hasKnownRule {
 			if constraintViolatedStages[stage.Name] {
-				detail[stage.Name] = false
+				stagedetail[stage.Name] = false
 				confirmedFailedStages[stage.Name] = true
 				confirmed = true
 			} else if hasMatchedRule && allRequiresMatched {
@@ -327,7 +333,7 @@ func (m *Matcher) Match(calc, comp *match.HashedDemographics) (*match.MatchResul
 					// 1. At least one of its rules matched (and it wasn't a blocking match)
 					// 2. All its required stages matched
 					confirmedMatchedStages[stage.Name] = true
-					detail[stage.Name] = true
+					stagedetail[stage.Name] = true
 				} else {
 					potentialMatchStages[stage.Name] = true
 				}
@@ -336,7 +342,7 @@ func (m *Matcher) Match(calc, comp *match.HashedDemographics) (*match.MatchResul
 				// A stage fully fails if:
 				// 1. it is known and didn't have a match
 				// 2. one of its required stages failed (all it's required stages are known, but not all of them matched)
-				detail[stage.Name] = false
+				stagedetail[stage.Name] = false
 				confirmedFailedStages[stage.Name] = true
 				confirmed = true
 			}
@@ -365,8 +371,10 @@ func (m *Matcher) Match(calc, comp *match.HashedDemographics) (*match.MatchResul
 	}
 
 	return &match.MatchResult{
-		Matched:   matched,
-		Potential: potential,
-		Detail:    detail,
+		Matched:     matched,
+		Potential:   potential,
+		Rules:       ruledetail,
+		Constraints: constraintdetail,
+		Stages:      stagedetail,
 	}, nil
 }
