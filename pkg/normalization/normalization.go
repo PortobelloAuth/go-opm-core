@@ -8,6 +8,7 @@ import (
 	"github.com/PortobelloAuth/go-opm-core/pkg/normalization/dateofbirth"
 	"github.com/PortobelloAuth/go-opm-core/pkg/normalization/digits"
 	"github.com/PortobelloAuth/go-opm-core/pkg/normalization/fold"
+	"github.com/PortobelloAuth/go-opm-core/pkg/normalization/generationalsuffix"
 	"github.com/PortobelloAuth/go-opm-core/pkg/normalization/lowercase"
 	"github.com/PortobelloAuth/go-opm-core/pkg/normalization/phonenumbere164"
 	"github.com/PortobelloAuth/go-opm-core/pkg/normalization/punctuation"
@@ -72,6 +73,7 @@ func init() {
 			})
 		}},
 		{"whitespace", func(specifier string) (Normalization, error) { return whitespace.New(specifier) }},
+		{"generationalsuffix", func(specifier string) (Normalization, error) { return generationalsuffix.New(specifier) }},
 	}
 
 	for _, b := range builtins {
