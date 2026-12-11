@@ -55,6 +55,13 @@ func Match(raw *Demographics, comp *HashedDemographics) (*MatchResult, error) {
 		return nil, fmt.Errorf("comparison does not provide a Matcher")
 	}
 
+	// NOTE: comp.Aux should never be used. comp is _very_ likely to have come from a remote source and
+	// cannot be relied on to exist or carry any useful information. Therefore we remove it before passing
+	// comp to a Matcher.
+	if comp.Aux != nil {
+		comp.Aux = nil
+	}
+
 	calc, hasherr, err := comp.Matcher.HashDemographics(raw)
 	if err != nil {
 		return nil, err
