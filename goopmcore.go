@@ -4,7 +4,8 @@ import (
 	"fmt"
 
 	"github.com/PortobelloAuth/go-opm-core/pkg/match"
-	"github.com/PortobelloAuth/go-opm-core/pkg/match/matcher/plaintextcomponent"
+	"github.com/PortobelloAuth/go-opm-core/pkg/match/matcher/plaintextmatcher"
+	"github.com/PortobelloAuth/go-opm-core/pkg/match/matchingrules"
 	"github.com/PortobelloAuth/go-opm-core/pkg/rules"
 )
 
@@ -14,9 +15,20 @@ import (
 // NOTE: this API explicitly ignores any normalization and hashing errors that may occur
 // so that it can return a simple boolean value
 func PlaintextMatch(check *match.Demographics, against *match.Demographics, withRules *rules.RuleSet) (bool, error) {
-	plaintextmatcher, err := plaintextcomponent.New(withRules)
+	stages := []matchingrules.Stage{
+		{
+			Name:  "default",
+			Rules: *withRules,
+		},
+	}
+	mr, err := matchingrules.New(stages)
 	if err != nil {
-		return false, fmt.Errorf("Unable to instatiate plaintext Matcher: %w", err)
+		return false, fmt.Errorf("Unable to instantiate matching rules: %w", err)
+	}
+
+	plaintextmatcher, err := plaintextmatcher.New(mr)
+	if err != nil {
+		return false, fmt.Errorf("Unable to instantiate plaintext Matcher: %w", err)
 	}
 
 	comp, _, err := plaintextmatcher.HashDemographics(against)

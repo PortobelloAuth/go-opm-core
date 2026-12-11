@@ -9,7 +9,7 @@ import (
 	_ "github.com/PortobelloAuth/go-opm-core/pkg/demographicalts/diacriticalts"
 	"github.com/PortobelloAuth/go-opm-core/pkg/hashing"
 	"github.com/PortobelloAuth/go-opm-core/pkg/match"
-	"github.com/PortobelloAuth/go-opm-core/pkg/match/matcher/plaintextcomponent"
+	"github.com/PortobelloAuth/go-opm-core/pkg/match/matcher/plaintextmatcher"
 	"github.com/PortobelloAuth/go-opm-core/pkg/match/matcher/stagedrulematcher"
 	"github.com/PortobelloAuth/go-opm-core/pkg/match/matchingrules"
 	"github.com/PortobelloAuth/go-opm-core/pkg/normalization"
@@ -93,7 +93,7 @@ func TestMatch(t *testing.T) {
 		noop.HashFunc,
 		// empty salt does not matter for noop
 		[]byte{},
-		plaintextcomponent.PlaintextHashToString,
+		plaintextmatcher.PlaintextHashToString,
 	)
 	if err != nil {
 		t.Fatalf("Unable to instatiate rulematcher Matcher: %s", err)
@@ -286,7 +286,7 @@ func TestMatchWithErrors(t *testing.T) {
 		errNoop.HashFunc,
 		// empty salt does not matter for noop
 		[]byte{},
-		plaintextcomponent.PlaintextHashToString,
+		plaintextmatcher.PlaintextHashToString,
 	)
 	if err != nil {
 		t.Fatalf("Unable to instatiate rulematcher Matcher: %s", err)
@@ -446,7 +446,7 @@ func TestMatchWithAllValuesNormalizedToBlanks(t *testing.T) {
 		noop.HashFunc,
 		// empty salt does not matter for noop
 		[]byte{},
-		plaintextcomponent.PlaintextHashToString,
+		plaintextmatcher.PlaintextHashToString,
 	)
 	if err != nil {
 		t.Fatalf("Unable to instatiate rulematcher Matcher: %s", err)
@@ -599,7 +599,7 @@ func TestHashDemographicsCompleteness(t *testing.T) {
 		false,
 		noop.HashFunc,
 		[]byte{},
-		plaintextcomponent.PlaintextHashToString,
+		plaintextmatcher.PlaintextHashToString,
 	)
 
 	for _, tc := range testcases {
@@ -645,7 +645,7 @@ func TestMatchConstraints(t *testing.T) {
 		},
 	})
 
-	matcher, _ := stagedrulematcher.New(mr, false, noop.HashFunc, []byte{}, plaintextcomponent.PlaintextHashToString)
+	matcher, _ := stagedrulematcher.New(mr, false, noop.HashFunc, []byte{}, plaintextmatcher.PlaintextHashToString)
 
 	t.Run("constraint satisfied (hashes match)", func(t *testing.T) {
 		rawA := map[string]string{"given": "Maria", "family": "Garcia", "suffix": "Jr"}

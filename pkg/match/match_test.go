@@ -8,8 +8,9 @@ import (
 	"github.com/PortobelloAuth/go-opm-core/pkg/demographicalts"
 	_ "github.com/PortobelloAuth/go-opm-core/pkg/demographicalts/diacriticalts"
 	"github.com/PortobelloAuth/go-opm-core/pkg/match"
-	"github.com/PortobelloAuth/go-opm-core/pkg/match/matcher/componentmatcher"
-	"github.com/PortobelloAuth/go-opm-core/pkg/match/matcher/plaintextcomponent"
+	"github.com/PortobelloAuth/go-opm-core/pkg/match/matcher/plaintextmatcher"
+	"github.com/PortobelloAuth/go-opm-core/pkg/match/matcher/stagedrulematcher"
+	"github.com/PortobelloAuth/go-opm-core/pkg/match/matchingrules"
 	"github.com/PortobelloAuth/go-opm-core/pkg/normalization"
 	"github.com/PortobelloAuth/go-opm-core/pkg/rules"
 )
@@ -27,8 +28,8 @@ func TestMatch(t *testing.T) {
 				"family": "García",
 			},
 			Hashes: map[string][]string{
-				"fullname|given":  {"maria"},
-				"fullname|family": {"garcía", "garcia"},
+				"fullname%given:family":      {"maria|garcía"},
+				"fullname%given:family|fold": {"maria|garcia"},
 			},
 		},
 		{
@@ -38,8 +39,8 @@ func TestMatch(t *testing.T) {
 				"family": "López",
 			},
 			Hashes: map[string][]string{
-				"fullname|given":  {"josé"},
-				"fullname|family": {"lópez", "lopez"},
+				"fullname%given:family":      {"josé|lópez"},
+				"fullname%given:family|fold": {"josé|lopez"},
 			},
 		},
 		{
@@ -49,8 +50,7 @@ func TestMatch(t *testing.T) {
 				"family": "Jones",
 			},
 			Hashes: map[string][]string{
-				"fullname|given":  {"myra"},
-				"fullname|family": {"jones"},
+				"fullname%given:family": {"myra|jones"},
 			},
 		},
 	}
@@ -75,7 +75,18 @@ func TestMatch(t *testing.T) {
 		},
 	}
 
-	plaintext, err := plaintextcomponent.New(testRules)
+	stages := []matchingrules.Stage{
+		{
+			Name:  "default",
+			Rules: *testRules,
+		},
+	}
+	mr, err := matchingrules.New(stages)
+	if err != nil {
+		t.Fatalf("Unable to instantiate matching rules: %s", err)
+	}
+
+	plaintext, err := plaintextmatcher.New(mr)
 	if err != nil {
 		t.Fatalf("Unable to instatiate plaintext Matcher: %s", err)
 	}
@@ -167,8 +178,8 @@ func TestMatchWithErrors(t *testing.T) {
 				"error":  "",
 			},
 			Hashes: map[string][]string{
-				"fullname|given":  {"maria"},
-				"fullname|family": {"garcía", "garcia"},
+				"fullname%given:family":      {"maria|garcía"},
+				"fullname%given:family|fold": {"maria|garcia"},
 			},
 			Result: true,
 			Error:  nil,
@@ -181,8 +192,8 @@ func TestMatchWithErrors(t *testing.T) {
 				"error":  "normalization",
 			},
 			Hashes: map[string][]string{
-				"fullname|given":  {"josé"},
-				"fullname|family": {"lópez", "lopez"},
+				"fullname%given:family":      {"josé|lópez"},
+				"fullname%given:family|fold": {"josé|lopez"},
 			},
 			Result: true,
 			Error:  testNormalizationError,
@@ -195,8 +206,7 @@ func TestMatchWithErrors(t *testing.T) {
 				"error":  "hashing",
 			},
 			Hashes: map[string][]string{
-				"fullname|given":  {"myra"},
-				"fullname|family": {"jones"},
+				"fullname%given:family": {"myra|jones"},
 			},
 			Result: true,
 			Error:  testHashError,
@@ -209,8 +219,7 @@ func TestMatchWithErrors(t *testing.T) {
 				"error":  "hashing",
 			},
 			Hashes: map[string][]string{
-				"fullname|given":  {"adam"},
-				"fullname|family": {"smith"},
+				"fullname%given:family": {"adam|smith"},
 			},
 			Result: false,
 			Error:  testHashError,
@@ -252,15 +261,27 @@ func TestMatchWithErrors(t *testing.T) {
 		},
 	}
 
-	matcher, err := componentmatcher.New(
-		testRules,
+	stages := []matchingrules.Stage{
+		{
+			Name:  "default",
+			Rules: *testRules,
+		},
+	}
+	mr, err := matchingrules.New(stages)
+	if err != nil {
+		t.Fatalf("Unable to instantiate matching rules: %s", err)
+	}
+
+	matcher, err := stagedrulematcher.New(
+		mr,
+		false,
 		errNoop.HashFunc,
 		// empty salt does not matter for noop
 		noopSalt,
-		plaintextcomponent.PlaintextHashToString,
+		plaintextmatcher.PlaintextHashToString,
 	)
 	if err != nil {
-		t.Fatalf("Unable to instatiate componentmatcher Matcher: %s", err)
+		t.Fatalf("Unable to instatiate stagedrulematcher matcher: %s", err)
 	}
 
 	for _, tc := range testcases {
@@ -281,7 +302,7 @@ func TestMatchWithErrors(t *testing.T) {
 			}
 
 			if !errors.Is(result.HashError, tc.Error) {
-				t.Errorf("Expected match result HashError %q to be %q", err, tc.Error)
+				t.Errorf("Expected match result HashError %q to be %q", result.HashError, tc.Error)
 			}
 
 			if tc.Result != result.Matched {
@@ -393,9 +414,20 @@ func TestMatchWithAllValuesNormalizedToBlanks(t *testing.T) {
 		},
 	}
 
-	plaintext, err := plaintextcomponent.New(testRules)
+	stages := []matchingrules.Stage{
+		{
+			Name:  "default",
+			Rules: *testRules,
+		},
+	}
+	mr, err := matchingrules.New(stages)
 	if err != nil {
-		t.Fatalf("Unable to instatiate plaintextcomponent Matcher: %s", err)
+		t.Fatalf("Unable to instantiate matching rules: %s", err)
+	}
+
+	plaintext, err := plaintextmatcher.New(mr)
+	if err != nil {
+		t.Fatalf("Unable to instatiate plaintext Matcher: %s", err)
 	}
 
 	for _, tc := range testcases {
@@ -465,7 +497,18 @@ func TestNilMatcher(t *testing.T) {
 		},
 	}
 
-	plaintext, err := plaintextcomponent.New(testRules)
+	stages := []matchingrules.Stage{
+		{
+			Name:  "default",
+			Rules: *testRules,
+		},
+	}
+	mr, err := matchingrules.New(stages)
+	if err != nil {
+		t.Fatalf("Unable to instantiate matching rules: %s", err)
+	}
+
+	plaintext, err := plaintextmatcher.New(mr)
 	if err != nil {
 		t.Fatalf("Unable to instatiate plaintext Matcher: %s", err)
 	}
