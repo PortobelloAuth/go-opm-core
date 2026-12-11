@@ -82,6 +82,7 @@ func New(stages []Stage, opts ...MatchingRulesOption) (*MatchingRules, error) {
 	}
 
 	// 3. Flatten all rules and group them by stage
+	seenrules := make(map[string]bool)
 	allFlattened := FlattenedMatchingRuleSet{}
 	for _, s := range mr.stages {
 		mergedseq := make([]normalization.Normalization, 0)
@@ -99,6 +100,11 @@ func New(stages []Stage, opts ...MatchingRulesOption) (*MatchingRules, error) {
 
 		stageRules := FlattenedMatchingRuleSet{}
 		for _, flatrule := range flatStgRules {
+			_, duplicate := seenrules[flatrule.Label]
+			if duplicate {
+				return nil, fmt.Errorf("multiple rules labeled %q detected", flatrule.Label)
+			}
+			seenrules[flatrule.Label] = true
 			fr := FlattenedMatchingRule{
 				Rule:  flatrule,
 				Stage: s.Name,
@@ -201,9 +207,16 @@ func (mr *MatchingRules) stageDependencies(stg *Stage, known map[string][]string
 }
 
 func (mr *MatchingRules) sortStages() error {
+	seen := make(map[string]bool)
 	known := make(map[string][]string)
 	for i := range mr.stages {
-		_, err := mr.stageDependencies(&mr.stages[i], known)
+		s := mr.stages[i]
+		_, duplicate := seen[s.Name]
+		if duplicate {
+			return fmt.Errorf("multiple stages named %q detected", s.Name)
+		}
+		seen[s.Name] = true
+		_, err := mr.stageDependencies(&s, known)
 		if err != nil {
 			return err
 		}

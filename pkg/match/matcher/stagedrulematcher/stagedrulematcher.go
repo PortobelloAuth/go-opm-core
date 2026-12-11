@@ -139,7 +139,7 @@ func (m *Matcher) HashStages(raw *match.Demographics, stageNames []string) (*mat
 						// NOTE: the RuleValuePartial labels are also used to generate the keys in
 						// HashDemographics. We do not want duplicates. If two rules generate the same label
 						// they also depend on the same components and DemographicAlts, therefore they have the
-						// same value.
+						// same value. Rules with the same components are discouraged.
 						// TODO: There is an acknowledged namespace collision in MatchResult.Detail to be
 						// addressed by splitting Detail in to distinct Rules, Constraints, and Stages
 						// collections.
