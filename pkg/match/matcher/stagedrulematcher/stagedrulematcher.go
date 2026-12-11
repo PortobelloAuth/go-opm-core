@@ -14,7 +14,7 @@ import (
 )
 
 // Matcher is a match.Matcher with the various fields that used to be in HashedDemographics
-// to try to make the Match algortihm sufficiently general. It implements a matcher that checks
+// to try to make the Match algorithm sufficiently general. It implements a matcher that checks
 // stages. Each stage has a potentially empty list of previous stages that it requires.
 // HashedDemographics is built up with per-rule hashes like rulematcher.go. Each stage is
 // checked to see if there is any hash for it and if there is a match.
@@ -77,7 +77,7 @@ func (m *Matcher) HashStages(raw *match.Demographics, stageNames []string) (*mat
 
 	hashErrors := make([]error, 0)
 	hashes := map[string][]string{}
-	labelhashes := map[string]RuleValuePartial{}
+	labelhashes := map[string][]RuleValuePartial{}
 	for _, fmr := range flatrules {
 		flatrule := fmr.Rule
 		// a list of the rule inputs so far
@@ -100,7 +100,7 @@ func (m *Matcher) HashStages(raw *match.Demographics, stageNames []string) (*mat
 					var err error
 					normv, err = norm.Apply(v)
 					if err != nil {
-						hashErrors = append(hashErrors, fmt.Errorf("Error normalizing %q for %q: %w", rd.Key, flatrule.Label, err))
+						hashErrors = append(hashErrors, fmt.Errorf("error normalizing %q for %q: %w", rd.Key, flatrule.Label, err))
 						continue
 					}
 				}
@@ -127,23 +127,22 @@ func (m *Matcher) HashStages(raw *match.Demographics, stageNames []string) (*mat
 						thiscomponentpresent = true
 
 						// NOTE: a.Label here is the DemographicAlt label, not just the component label.
-						/*
-						 FIXME: a.Label here presents multiple challenges for us:
-						 1. a.Label isn't available in the Match() method where we don't have the actual
-						    demographics
-						 2. a.Label isn't unique
-
-						 Within rulematcher.go, where we don't have stages, Match just checks whether the
-						 label exists in both comp and calc and at least one of the values is the same. That
-						 "at least one of the values" concept helps address the "a.Label isn't unique" issue;
-						 as long as the potentially matching demographic alts are all under the same label
-						 we will still match.
-
-						 We attempt to address these challenges by tracking which RuleValuePartial belongs to
-						 which Stage. If we do that, then perhaps what we pass through Aux can tell us which
-						 label hashes belong to which stage - which gives us the information that we need to
-						 determine if the comp hashes are intended to be a blocking or a fully matching comparison.
-						*/
+						// This presents multiple challenges for us:
+						//   1. a.Label isn't available in the Match() method where we don't have the actual
+						//      demographics
+						//   2. a.Label isn't unique, many DemographicAlt values may share it
+						//
+						// We address these challenges by storing all of the hashes for a label in a list and
+						// by passing the RuleValuePartials in a similar list in HashDemographics.Aux. This
+						// allows us to determine if the comp hashes are intended to be a blocking or a fully
+						// matching comparison.
+						// NOTE: the RuleValuePartial labels are also used to generate the keys in
+						// HashDemographics. We do not want duplicates. If two rules generate the same label
+						// they also depend on the same components and DemographicAlts, therefore they have the
+						// same value.
+						// TODO: There is an acknowledged namespace collision in MatchResult.Detail to be
+						// addressed by splitting Detail in to distinct Rules, Constraints, and Stages
+						// collections.
 						// NOTE: if BlockingAlt is true, this demographic alt may only be used for a potential
 						// match, not a conclusive match.
 						if len(partials) == 0 {
@@ -162,7 +161,7 @@ func (m *Matcher) HashStages(raw *match.Demographics, stageNames []string) (*mat
 									Stage:        fmr.Stage,
 									Label:        fmt.Sprintf("%s:%s", p.Label, a.Label),
 									Value:        fmt.Sprintf("%s|%s", p.Value, a.Text),
-									BlockingAlt:  a.Score == math.MaxInt16,
+									BlockingAlt:  p.BlockingAlt || a.Score == math.MaxInt16,
 									IsConstraint: flatrule.IsConstraint,
 								}) {
 									return
@@ -191,7 +190,7 @@ func (m *Matcher) HashStages(raw *match.Demographics, stageNames []string) (*mat
 		for _, p := range partials {
 			hashv, err := m.hashAndEncode(p.Value)
 			if err != nil {
-				hashErrors = append(hashErrors, fmt.Errorf("Error hashing %q for %q: %w", p.Label, flatrule.Label, err))
+				hashErrors = append(hashErrors, fmt.Errorf("error hashing %q for %q: %w", p.Label, flatrule.Label, err))
 				continue
 			}
 
@@ -199,11 +198,11 @@ func (m *Matcher) HashStages(raw *match.Demographics, stageNames []string) (*mat
 			if m.HashLabels {
 				hashkey, err = m.hashAndEncode(p.Label)
 				if err != nil {
-					hashErrors = append(hashErrors, fmt.Errorf("Error hashing key %q for %q: %w", p.Label, flatrule.Label, err))
+					hashErrors = append(hashErrors, fmt.Errorf("error hashing key %q for %q: %w", p.Label, flatrule.Label, err))
 					continue
 				}
 			}
-			labelhashes[hashkey] = p
+			labelhashes[hashkey] = append(labelhashes[hashkey], p)
 
 			existing, ok := hashes[hashkey]
 			if !ok {
@@ -230,19 +229,18 @@ func (m *Matcher) Match(calc, comp *match.HashedDemographics) (*match.MatchResul
 	knownStages := make(map[string]bool)
 	constraintViolatedStages := make(map[string]bool)
 
-	labelhashes, ok := calc.Aux.(map[string]RuleValuePartial)
+	labelhashes, ok := calc.Aux.(map[string][]RuleValuePartial)
 	if !ok {
-		labelhashes = map[string]RuleValuePartial{}
+		labelhashes = map[string][]RuleValuePartial{}
 	}
 
 	// 1. Identify which rules matched, failed, or are unknown based on presence in comp.Hashes
 	for labelhash, rulehashes := range calc.Hashes {
-		partial, ok := labelhashes[labelhash]
+		partials, ok := labelhashes[labelhash]
 		if !ok {
 			// This should not occur!
-			return nil, fmt.Errorf("No RuleValue information for calculated hash!")
+			return nil, fmt.Errorf("no RuleValue information for calculated hash %q", labelhash)
 		}
-		label := partial.Label
 
 		comphashes, existsInComp := comp.Hashes[labelhash]
 		if !existsInComp {
@@ -250,34 +248,38 @@ func (m *Matcher) Match(calc, comp *match.HashedDemographics) (*match.MatchResul
 			continue
 		}
 
-		matched := false
+		matchedInComp := false
 		for _, rh := range rulehashes {
 			if slices.Contains(comphashes, rh) {
-				matched = true
+				matchedInComp = true
 				break
 			}
 		}
 
-		if matched {
-			if partial.BlockingAlt {
-				blockingMatchedStages[partial.Stage] = true
-			} else {
-				matchedStages[partial.Stage] = true
-			}
-			knownStages[partial.Stage] = true
-			detail[label] = true
-			if m.HashLabels {
-				detail[labelhash] = true
+		if matchedInComp {
+			for _, p := range partials {
+				if p.BlockingAlt {
+					blockingMatchedStages[p.Stage] = true
+				} else {
+					matchedStages[p.Stage] = true
+				}
+				knownStages[p.Stage] = true
+				detail[p.Label] = true
+				if m.HashLabels {
+					detail[labelhash] = true
+				}
 			}
 		} else {
 			// The sender sent hashes for this label, but none matched
-			knownStages[partial.Stage] = true
-			detail[label] = false
-			if m.HashLabels {
-				detail[labelhash] = false
-			}
-			if partial.IsConstraint {
-				constraintViolatedStages[partial.Stage] = true
+			for _, p := range partials {
+				knownStages[p.Stage] = true
+				detail[p.Label] = false
+				if m.HashLabels {
+					detail[labelhash] = false
+				}
+				if p.IsConstraint {
+					constraintViolatedStages[p.Stage] = true
+				}
 			}
 		}
 	}
@@ -300,7 +302,6 @@ func (m *Matcher) Match(calc, comp *match.HashedDemographics) (*match.MatchResul
 
 		allRequiresMatched := true
 		allRequiresPotential := true
-		anyRequiresUnknown := false
 		for _, reqName := range stage.Requires {
 			if knownStages[reqName] {
 				if !matchedStages[reqName] {
@@ -309,8 +310,6 @@ func (m *Matcher) Match(calc, comp *match.HashedDemographics) (*match.MatchResul
 				if !(matchedStages[reqName] || blockingMatchedStages[reqName]) {
 					allRequiresPotential = false
 				}
-			} else {
-				anyRequiresUnknown = true
 			}
 		}
 
@@ -331,7 +330,7 @@ func (m *Matcher) Match(calc, comp *match.HashedDemographics) (*match.MatchResul
 					potentialMatchStages[stage.Name] = true
 				}
 				confirmed = true
-			} else if !hasMatchedRule || !(anyRequiresUnknown && !allRequiresPotential) {
+			} else if !hasMatchedRule || !allRequiresPotential {
 				// A stage fully fails if:
 				// 1. it is known and didn't have a match
 				// 2. one of its required stages failed (all it's required stages are known, but not all of them matched)

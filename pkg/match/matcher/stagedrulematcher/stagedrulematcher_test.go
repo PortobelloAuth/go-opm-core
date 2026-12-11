@@ -7,6 +7,7 @@ import (
 
 	"github.com/PortobelloAuth/go-opm-core/pkg/demographicalts"
 	_ "github.com/PortobelloAuth/go-opm-core/pkg/demographicalts/diacriticalts"
+	"github.com/PortobelloAuth/go-opm-core/pkg/demographicalts/metaphone"
 	"github.com/PortobelloAuth/go-opm-core/pkg/hashing"
 	"github.com/PortobelloAuth/go-opm-core/pkg/match"
 	"github.com/PortobelloAuth/go-opm-core/pkg/match/matcher/plaintextmatcher"
@@ -710,4 +711,146 @@ func TestMatchConstraints(t *testing.T) {
 			t.Errorf("Expected match (constraint should not trigger if missing in calc), got %v", result)
 		}
 	})
+}
+
+func TestBlockingAltOnNonFinalComponent(t *testing.T) {
+	lower, _ := normalization.New("lowercase")
+	noop, _ := hashing.New("Noop")
+
+	mr, _ := matchingrules.New([]matchingrules.Stage{
+		{
+			Name: "fullname",
+			Rules: rules.RuleSet{
+				Normalizations: &normalization.NormalizationSequence{Seq: []normalization.Normalization{lower}},
+				Rules: []rules.Rule{
+					{
+						Label: "fullname",
+						Components: []rules.RuleDemographic{
+							// Metaphone returns a blocking alt (Score: math.MaxInt16)
+							{Label: "given", Key: "given", Alternatives: metaphone.Metaphone},
+							{Label: "family", Key: "family", Alternatives: demographicalts.IdentityDemographicAlternativesFn},
+						},
+					},
+				},
+			},
+			Requires: []string{},
+		},
+	})
+
+	matcher, _ := stagedrulematcher.New(mr, false, noop.HashFunc, []byte{}, plaintextmatcher.PlaintextHashToString)
+
+	// Jon and John should have the same metaphone.
+	// Calc has Jon (identity) and Jon|metaphone (blocking)
+	// Comp has John (identity)
+	// If they match on metaphone, the match is a blocking match.
+	// Because the rule has two components, the rule match itself should be "potential" if it's only a blocking match.
+
+	// We need to make sure the hashes are generated correctly.
+	// HashDemographics will produce hashes for:
+	// fullname%given:family (if both match)
+	// fullname%given|metaphone:family (if metaphone matches)
+
+	// Let's use the actual names from the prompt.
+	// Calc has Jon Smith, comp has John Smith.
+	// fullname%given|metaphone:family should be in hashes if metaphone matches.
+
+	rawCalc := map[string]string{
+		"given":  "Jon",
+		"family": "Smith",
+	}
+	rawComp := map[string]string{
+		"given":  "John",
+		"family": "Smith",
+	}
+
+	hashedCalc, _, _ := matcher.HashDemographics(&match.Demographics{Raw: rawCalc})
+	hashedComp, _, _ := matcher.HashDemographics(&match.Demographics{Raw: rawComp})
+
+	result, err := matcher.Match(hashedCalc, hashedComp)
+	if err != nil {
+		t.Fatalf("Unexpected error determining match status: %s", err)
+	}
+
+	// If the bug exists, result.Matched will be true.
+	// If the bug is fixed, result.Matched should be false, and result.Potential should be true.
+	if result.Matched {
+		t.Errorf("Bug 1: Expected Matched=false (because it's a blocking match), but got Matched=true")
+	}
+	if !result.Potential {
+		t.Errorf("Bug 1: Expected Potential=true, but got Potential=false")
+	}
+}
+
+func TestBlockingPrerequisitePotentialDependentStage(t *testing.T) {
+	lower, _ := normalization.New("lowercase")
+	noop, _ := hashing.New("Noop")
+
+	mr, _ := matchingrules.New([]matchingrules.Stage{
+		{
+			Name: "stage1",
+			Rules: rules.RuleSet{
+				Normalizations: &normalization.NormalizationSequence{Seq: []normalization.Normalization{lower}},
+				Rules: []rules.Rule{
+					{
+						Label: "rule1",
+						Components: []rules.RuleDemographic{
+							{Label: "given", Key: "given", Alternatives: metaphone.Metaphone},
+						},
+					},
+				},
+			},
+			Requires: []string{},
+		},
+		{
+			Name: "stage2",
+			Rules: rules.RuleSet{
+				Normalizations: &normalization.NormalizationSequence{Seq: []normalization.Normalization{lower}},
+				Rules: []rules.Rule{
+					{
+						Label: "rule2",
+						Components: []rules.RuleDemographic{
+							{Label: "family", Key: "family", Alternatives: demographicalts.IdentityDemographicAlternativesFn},
+						},
+					},
+				},
+			},
+			Requires: []string{"stage1"},
+		},
+	})
+
+	matcher, _ := stagedrulematcher.New(mr, false, noop.HashFunc, []byte{}, plaintextmatcher.PlaintextHashToString)
+
+	// Calc has Jon (which will match via metaphone, a blocking alt) and Smith.
+	// Comp has John (which will match via identity) and Smith.
+	// Because Jon and John have the same metaphone, they match.
+	// But since metaphone is a blocking alt, stage1 will be a potential match.
+	// Stage2 requires stage1. Stage2 matches family=Smith.
+	// Therefore stage2 should also be a potential match, not a failure.
+
+	rawCalc := map[string]string{
+		"given":  "Jon",
+		"family": "Smith",
+	}
+	rawComp := map[string]string{
+		"given":  "John",
+		"family": "Smith",
+	}
+
+	hashedCalc, _, _ := matcher.HashDemographics(&match.Demographics{Raw: rawCalc})
+	hashedComp, _, _ := matcher.HashDemographics(&match.Demographics{Raw: rawComp})
+
+	result, err := matcher.Match(hashedComp, hashedCalc)
+	if err != nil {
+		t.Fatalf("Unexpected error: %s", err)
+	}
+
+	// If the bug exists, stage2 will be in confirmedFailedStages, and result.Matched will be false, result.Potential will be false.
+	// If the bug is fixed, stage2 should be a potential match, and result.Potential should be true.
+
+	if result.Matched {
+		t.Errorf("Expected Matched=false, got Matched=%t", result.Matched)
+	}
+	if !result.Potential {
+		t.Errorf("Expected Potential=true, got Potential=%t", result.Potential)
+	}
 }
