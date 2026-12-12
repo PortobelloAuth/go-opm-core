@@ -113,7 +113,7 @@ func TestMatch(t *testing.T) {
 			}
 
 			for hkey := range tc.Hashes {
-				d, ok := result.Detail[hkey]
+				d, ok := result.Rules[hkey]
 				if !(ok && d) {
 					t.Errorf("Expected match details for %s to be true: %v", hkey, result)
 				}
@@ -311,7 +311,7 @@ func TestMatchWithErrors(t *testing.T) {
 
 			if tc.Result {
 				for hkey := range tc.Hashes {
-					d, ok := result.Detail[hkey]
+					d, ok := result.Rules[hkey]
 					if !(ok && d) {
 						t.Errorf("Expected match details for %s to be true: %v", hkey, result)
 					}

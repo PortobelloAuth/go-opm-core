@@ -6,8 +6,12 @@ type MatchResult struct {
 	Matched bool
 	// Potential is true if at least one intermediate stage matched, but no terminal stage matched.
 	Potential bool
-	// Detail contains information about which specifc demographics were and were not matched
-	Detail map[string]bool
+	// Rules contains information about which specifc demographics were and were not matched
+	Rules map[string]bool
+	// Constraints contains information about specifc constraints that may have applied
+	Constraints map[string]bool
+	// Stages contains information about specifc matching stages that did or did not match
+	Stages map[string]bool
 	// HashError contains any normalization and hashing errors encountering during hashing.
 	// These errors specifically DO NOT block matching, though they do prevent the use of any
 	// Rules that rely on them. They are therefore returned as part of the MatchResult, not
