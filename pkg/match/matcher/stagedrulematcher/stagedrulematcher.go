@@ -140,9 +140,6 @@ func (m *Matcher) HashStages(raw *match.Demographics, stageNames []string) (*mat
 						// HashDemographics. We do not want duplicates. If two rules generate the same label
 						// they also depend on the same components and DemographicAlts, therefore they have the
 						// same value. Rules with the same components are discouraged.
-						// TODO: There is an acknowledged namespace collision in MatchResult.Detail to be
-						// addressed by splitting Detail in to distinct Rules, Constraints, and Stages
-						// collections.
 						// NOTE: if BlockingAlt is true, this demographic alt may only be used for a potential
 						// match, not a conclusive match.
 						if len(partials) == 0 {
