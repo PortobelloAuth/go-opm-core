@@ -5,11 +5,11 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"unicode"
 )
 
 var (
 	// suffixExpansions maps common suffix abbreviations/variants to canonical forms.
-	// We keep this minimal as per user instruction, focusing on what helps identify generational suffixes.
 	suffixExpansions = map[string]string{
 		"jr":      "jr",
 		"junior":  "jr",
@@ -51,24 +51,10 @@ var (
 		"3d":      "iii",
 	}
 
-	// generationalSuffixes contains canonical suffixes that are considered generational.
-	generationalSuffixes = map[string]struct{}{
-		"jr":   {},
-		"sr":   {},
-		"i":    {},
-		"ii":   {},
-		"iii":  {},
-		"iv":   {},
-		"v":    {},
-		"vi":   {},
-		"vii":  {},
-		"viii": {},
-		"ix":   {},
-		"x":    {},
-	}
+	// generationalSuffixes contains all valid canonical generational suffixes.
+	generationalSuffixes map[string]struct{}
 
-	romanSuffixRegex   = regexp.MustCompile(`(?i)^[ivx]+$`)
-	numericSuffixRegex = regexp.MustCompile(`(?i)^(\d+)(?:st|nd|rd|th|d)?$`)
+	numericSuffixRegex = regexp.MustCompile(`(?i)^(\d+)(?:st|nd|rd|th|d)$`)
 
 	romanValues = []struct {
 		value   int
@@ -89,26 +75,64 @@ var (
 	}
 )
 
-type Generationalsuffix struct{}
+func init() {
+	generationalSuffixes = make(map[string]struct{})
+	generationalSuffixes["jr"] = struct{}{}
+	generationalSuffixes["sr"] = struct{}{}
 
-// New creates a new Generationalsuffix normalizer.
-func New(specifier string) (Generationalsuffix, error) {
-	if specifier != "generationalsuffix" {
-		return Generationalsuffix{}, fmt.Errorf("invalid specifier: %s", specifier)
+	for i := 1; i <= maxGeneration; i++ {
+		generationalSuffixes[toRoman(i)] = struct{}{}
 	}
-	return Generationalsuffix{}, nil
+}
+
+// GenerationalSuffix is a normalizer for clean suffix fields.
+// It searches from the end of the input and returns the first generational suffix found.
+type GenerationalSuffix struct{}
+
+// GenerationalSuffixExtractor is a more cautious normalizer intended for use when
+// searching for a suffix within a larger string (like a full name).
+// It searches from the end and stops if it encounters a "real word".
+type GenerationalSuffixExtractor struct{}
+
+type Wrapped interface {
+	Apply(input string) (string, error)
+}
+
+// GenerationalSuffixWrapper is a workaround to allow us to return either
+// generationalsuffix implementation from New, depending on the specifier.
+// FIXME: change the registration pattern in normalizer to allow us to easily
+// avoid import cycles.
+type GenerationalSuffixWrapper struct {
+	impl Wrapped
+}
+
+// New returns the appropriate normalizer based on the specifier.
+// TODO: break the normalizer.Normalizer import cycle that would prevent us
+// from importing normalizer.Normalizer by moving the registry out
+// of the base class and having NetworkSettings and other consumers
+// do the registration. (Maybe...)
+func New(specifier string) (*GenerationalSuffixWrapper, error) {
+	switch specifier {
+	case "generationalsuffix":
+		return &GenerationalSuffixWrapper{&GenerationalSuffix{}}, nil
+	case "generationalsuffix-extractor":
+		return &GenerationalSuffixWrapper{&GenerationalSuffixExtractor{}}, nil
+	default:
+		return nil, fmt.Errorf("invalid specifier: %s", specifier)
+	}
 }
 
 // Apply takes a string (e.g., a suffix component of a name) and returns the canonical
 // generational suffix if one is found, otherwise returns an empty string.
-func (g Generationalsuffix) Apply(input string) (string, error) {
+func (g GenerationalSuffix) Apply(input string) (string, error) {
 	if input == "" {
 		return "", nil
 	}
 
 	parts := suffixSplitRegex.Split(input, -1)
-	for _, part := range parts {
-		part = strings.TrimSpace(part)
+	// Search from the end
+	for i := len(parts) - 1; i >= 0; i-- {
+		part := strings.TrimSpace(parts[i])
 		if part == "" {
 			continue
 		}
@@ -123,6 +147,41 @@ func (g Generationalsuffix) Apply(input string) (string, error) {
 	}
 
 	return "", nil
+}
+
+// Apply takes a string (e.g., a full name) and returns the canonical
+// generational suffix if one is found, otherwise returns an empty string.
+func (e GenerationalSuffixExtractor) Apply(input string) (string, error) {
+	if input == "" {
+		return "", nil
+	}
+
+	parts := suffixSplitRegex.Split(input, -1)
+	// Search from the end
+	for i := len(parts) - 1; i >= 0; i-- {
+		part := strings.TrimSpace(parts[i])
+		if part == "" {
+			continue
+		}
+		if _, ok := suffixStopwords[strings.ToLower(part)]; ok {
+			continue
+		}
+
+		canon := canonicalSuffix(part)
+		if isGenerational(canon) {
+			return canon, nil
+		}
+
+		if isRealWord(part) {
+			return "", nil
+		}
+	}
+
+	return "", nil
+}
+
+func (w *GenerationalSuffixWrapper) Apply(input string) (string, error) {
+	return w.impl.Apply(input)
 }
 
 func canonicalSuffix(token string) string {
@@ -141,10 +200,33 @@ func canonicalSuffix(token string) string {
 }
 
 func isGenerational(canon string) bool {
-	if _, ok := generationalSuffixes[canon]; ok {
-		return true
+	_, ok := generationalSuffixes[canon]
+	return ok
+}
+
+func isRealWord(token string) bool {
+	lower := strings.ToLower(token)
+	if _, ok := suffixExpansions[lower]; ok {
+		return false
 	}
-	return romanSuffixRegex.MatchString(canon)
+	if len(token) <= 3 {
+		return false
+	}
+
+	// A capitalized mixed case word (starts with Upper, has a Lower)
+	hasUpper := false
+	hasLower := false
+	for _, r := range token {
+		if unicode.IsUpper(r) {
+			hasUpper = true
+		} else if unicode.IsLower(r) {
+			hasLower = true
+		}
+		if hasUpper && hasLower {
+			break
+		}
+	}
+	return hasUpper && hasLower
 }
 
 func toRoman(n int) string {
