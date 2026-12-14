@@ -986,3 +986,139 @@ func TestBlockingPrerequisitePotentialDependentStage(t *testing.T) {
 		t.Errorf("Expected Potential=true, got Potential=%t", result.Potential)
 	}
 }
+
+func TestMatchResultCollections(t *testing.T) {
+	lower, _ := normalization.New("lowercase")
+	noop, _ := hashing.New("Noop")
+
+	mr, _ := matchingrules.New([]matchingrules.Stage{
+		{
+			Name: "stage1",
+			Rules: rules.RuleSet{
+				Normalizations: &normalization.NormalizationSequence{Seq: []normalization.Normalization{lower}},
+				Rules: []rules.Rule{
+					{
+						Label: "rule1",
+						Components: []rules.RuleDemographic{
+							{Label: "given", Key: "given"},
+						},
+					},
+				},
+				Constraints: []rules.Rule{
+					{
+						Label: "rule_constraint",
+						Components: []rules.RuleDemographic{
+							{Label: "suffix", Key: "suffix"},
+						},
+					},
+				},
+			},
+			Requires: []string{},
+		},
+		{
+			Name: "stage2",
+			Rules: rules.RuleSet{
+				Normalizations: &normalization.NormalizationSequence{Seq: []normalization.Normalization{lower}},
+				Rules: []rules.Rule{
+					{
+						Label: "rule2",
+						Components: []rules.RuleDemographic{
+							{Label: "family", Key: "family"},
+						},
+					},
+				},
+			},
+			Requires: []string{"stage1"},
+		},
+	})
+
+	matcher, _ := stagedrulematcher.New(mr, false, noop.HashFunc, []byte{}, plaintextmatcher.PlaintextHashToString)
+
+	t.Run("all collections populated correctly on match", func(t *testing.T) {
+		rawA := map[string]string{
+			"given":  "John",
+			"family": "Doe",
+			"suffix": "Jr",
+		}
+		rawB := map[string]string{
+			"given":  "john",
+			"family": "doe",
+			"suffix": "jr",
+		}
+
+		hashedA, _, _ := matcher.HashDemographics(&match.Demographics{Raw: rawA})
+		hashedB, _, _ := matcher.HashDemographics(&match.Demographics{Raw: rawB})
+
+		result, err := matcher.Match(hashedB, hashedA)
+		if err != nil {
+			t.Fatalf("Unexpected error: %v", err)
+		}
+
+		// Check Rules
+		if !result.Rules["rule1%given"] {
+			t.Errorf("Expected rule1%%given to be matched in Rules collection")
+		}
+		if !result.Rules["rule2%family"] {
+			t.Errorf("Expected rule2%%family to be matched in Rules collection")
+		}
+
+		// Check Constraints
+		if !result.Constraints["rule_constraint%suffix"] {
+			t.Errorf("Expected constraint rule_constraint%%suffix to be satisfied in Constraints collection")
+		}
+
+		// Check Stages
+		if !result.Stages["stage1"] {
+			t.Errorf("Expected stage1 to be matched in Stages collection")
+		}
+		if !result.Stages["stage2"] {
+			t.Errorf("Expected stage2 to be matched in Stages collection")
+		}
+	})
+
+	t.Run("collections reflect failures and violations", func(t *testing.T) {
+		rawA := map[string]string{
+			"given":  "John",
+			"family": "Doe",
+			"suffix": "Jr",
+		}
+		// Violate constraint: suffix mismatch
+		// Rule2 fails because family is missing or different
+		rawB := map[string]string{
+			"given":  "john",
+			"family": "Smith", // Violates rule2
+			"suffix": "Sr",    // Violates constraint
+		}
+
+		hashedA, _, _ := matcher.HashDemographics(&match.Demographics{Raw: rawA})
+		hashedB, _, _ := matcher.HashDemographics(&match.Demographics{Raw: rawB})
+
+		result, err := matcher.Match(hashedB, hashedA)
+		if err != nil {
+			t.Fatalf("Unexpected error: %v", err)
+		}
+
+		// rule1 matched
+		if !result.Rules["rule1%given"] {
+			t.Errorf("Expected rule1%%given to be matched")
+		}
+		// rule2 (family) did not match
+		if result.Rules["rule2%family"] {
+			t.Errorf("Expected rule2%%family to be NOT matched")
+		}
+
+		// constraint (suffix) violated
+		if result.Constraints["rule_constraint%suffix"] {
+			t.Errorf("Expected constraint rule_constraint%%suffix to be NOT satisfied")
+		}
+
+		// stage1 failed because constraint was violated
+		if result.Stages["stage1"] {
+			t.Errorf("Expected stage1 to be NOT matched due to constraint violation")
+		}
+		// stage2 failed because stage1 did not match
+		if result.Stages["stage2"] {
+			t.Errorf("Expected stage2 to be NOT matched because stage1 failed")
+		}
+	})
+}
