@@ -7,6 +7,7 @@ import (
 	goopmcore "github.com/PortobelloAuth/go-opm-core"
 	"github.com/PortobelloAuth/go-opm-core/internal/test/placeholdertestfixture"
 	"github.com/PortobelloAuth/go-opm-core/pkg/match"
+	"github.com/PortobelloAuth/go-opm-core/pkg/match/matchingrules"
 	"github.com/PortobelloAuth/go-opm-core/pkg/normalization"
 	"github.com/PortobelloAuth/go-opm-core/pkg/rules"
 )
@@ -26,7 +27,7 @@ func TestPlaintextMatch(t *testing.T) {
 		},
 	}
 
-	simpleRules := &rules.RuleSet{
+	simpleRules := rules.RuleSet{
 		Rules: []rules.Rule{
 			{Label: "fullname", Components: []rules.RuleDemographic{
 				{Label: "given", Key: "given"},
@@ -35,7 +36,19 @@ func TestPlaintextMatch(t *testing.T) {
 		},
 	}
 
-	result, err := goopmcore.PlaintextMatch(check, against_fail, simpleRules)
+	stages := []matchingrules.Stage{
+		{
+			Name:  "default",
+			Rules: simpleRules,
+		},
+	}
+
+	mrules, err := matchingrules.New(stages)
+	if err != nil {
+		t.Fatalf("Unable to instantiate matching rules: %s", err)
+	}
+
+	result, err := goopmcore.PlaintextMatch(check, against_fail, mrules)
 	if err != nil {
 		t.Fatalf("Error checking mismatched demographics: %v", err)
 	}
@@ -48,7 +61,7 @@ func TestPlaintextMatch(t *testing.T) {
 		Raw: maps.Clone(check.Raw),
 	}
 
-	result, err = goopmcore.PlaintextMatch(check, against_succeed, simpleRules)
+	result, err = goopmcore.PlaintextMatch(check, against_succeed, mrules)
 	if err != nil {
 		t.Fatalf("Error checking matching demographics: %v", err)
 	}
@@ -96,7 +109,7 @@ func TestPlaintextMatchWithPlaceholders(t *testing.T) {
 		t.Fatalf("Error preparing email placeholder removal: %v", err)
 	}
 
-	simpleRules := &rules.RuleSet{
+	simpleRules := rules.RuleSet{
 		Normalizations: &normalization.NormalizationSequence{Seq: []normalization.Normalization{lowercase}},
 		Rules: []rules.Rule{
 			{Components: []rules.RuleDemographic{
@@ -107,7 +120,19 @@ func TestPlaintextMatchWithPlaceholders(t *testing.T) {
 		},
 	}
 
-	result, err := goopmcore.PlaintextMatch(check, against_fail, simpleRules)
+	stages := []matchingrules.Stage{
+		{
+			Name:  "default",
+			Rules: simpleRules,
+		},
+	}
+
+	mrules, err := matchingrules.New(stages)
+	if err != nil {
+		t.Fatalf("Unable to instantiate matching rules: %s", err)
+	}
+
+	result, err := goopmcore.PlaintextMatch(check, against_fail, mrules)
 	if err != nil {
 		t.Fatalf("Error checking mismatched placeholder demographics: %v", err)
 	}
