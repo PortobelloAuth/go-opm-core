@@ -14,9 +14,13 @@ import (
 // NOTE: this API explicitly ignores any normalization and hashing errors that may occur
 // so that it can return a simple boolean value
 func PlaintextMatch(check *match.Demographics, against *match.Demographics, withRules *matchingrules.MatchingRules) (bool, error) {
+	if withRules == nil {
+		return false, fmt.Errorf("provided rules instance is nil")
+	}
+
 	plaintextmatcher, err := plaintextmatcher.New(withRules)
 	if err != nil {
-		return false, fmt.Errorf("Unable to instantiate plaintext Matcher: %w", err)
+		return false, fmt.Errorf("unable to instantiate plaintext Matcher: %w", err)
 	}
 
 	comp, _, err := plaintextmatcher.HashDemographics(against)
