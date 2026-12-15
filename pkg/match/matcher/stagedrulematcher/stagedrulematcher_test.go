@@ -74,8 +74,8 @@ func TestMatch(t *testing.T) {
 				Normalizations: &normalization.NormalizationSequence{Seq: []normalization.Normalization{lower}},
 				Rules: []rules.Rule{
 					{Label: "fullname", Components: []rules.RuleDemographic{
-						{Label: "given", Key: "given"},
-						{Label: "family", Key: "family", Alternatives: diacritics},
+						{Label: "given", Keys: []string{"given"}},
+						{Label: "family", Keys: []string{"family"}, Alternatives: diacritics},
 					}},
 				},
 			},
@@ -261,8 +261,8 @@ func TestMatchWithErrors(t *testing.T) {
 			Rules: rules.RuleSet{
 				Rules: []rules.Rule{
 					{Label: "fullname", Components: []rules.RuleDemographic{
-						{Label: "given", Key: "given"},
-						{Label: "family", Key: "family", Alternatives: diacritics},
+						{Label: "given", Keys: []string{"given"}},
+						{Label: "family", Keys: []string{"family"}, Alternatives: diacritics},
 					}},
 				},
 			},
@@ -273,7 +273,7 @@ func TestMatchWithErrors(t *testing.T) {
 			Rules: rules.RuleSet{
 				Rules: []rules.Rule{
 					{Label: "other", Components: []rules.RuleDemographic{
-						{Label: "error", Key: "error"},
+						{Label: "error", Keys: []string{"error"}},
 					}},
 				},
 			},
@@ -413,12 +413,12 @@ func TestMatchWithAllValuesNormalizedToBlanks(t *testing.T) {
 		Normalizations: &normalization.NormalizationSequence{Seq: []normalization.Normalization{emptynorm}},
 		Rules: []rules.Rule{
 			{Label: "fullname", Components: []rules.RuleDemographic{
-				{Label: "given", Key: "given"},
-				{Label: "family", Key: "family"},
+				{Label: "given", Keys: []string{"given"}},
+				{Label: "family", Keys: []string{"family"}},
 			}},
 			{Label: "other", Components: []rules.RuleDemographic{
-				{Label: "empty", Key: "empty"},
-				{Label: "notreal", Key: "notreal"},
+				{Label: "empty", Keys: []string{"empty"}},
+				{Label: "notreal", Keys: []string{"notreal"}},
 			}},
 		},
 	}
@@ -572,11 +572,11 @@ func TestHashDemographicsCompleteness(t *testing.T) {
 		Normalizations: &normalization.NormalizationSequence{Seq: []normalization.Normalization{lower}},
 		Rules: []rules.Rule{
 			{Label: "fullname", Components: []rules.RuleDemographic{
-				{Label: "given", Key: "given"},
-				{Label: "family", Key: "family", Alternatives: testAltsFn},
+				{Label: "given", Keys: []string{"given"}},
+				{Label: "family", Keys: []string{"family"}, Alternatives: testAltsFn},
 			}},
 			{Label: "location", Components: []rules.RuleDemographic{
-				{Label: "city", Key: "city", Alternatives: testAltsFn},
+				{Label: "city", Keys: []string{"city"}, Alternatives: testAltsFn},
 			}},
 		},
 	}
@@ -630,7 +630,7 @@ func TestMatchPotential(t *testing.T) {
 				Normalizations: &normalization.NormalizationSequence{Seq: []normalization.Normalization{lower}},
 				Rules: []rules.Rule{
 					{Label: "city", Components: []rules.RuleDemographic{
-						{Label: "city", Key: "city"},
+						{Label: "city", Keys: []string{"city"}},
 					}},
 				},
 			},
@@ -642,8 +642,8 @@ func TestMatchPotential(t *testing.T) {
 				Normalizations: &normalization.NormalizationSequence{Seq: []normalization.Normalization{lower}},
 				Rules: []rules.Rule{
 					{Label: "fullname", Components: []rules.RuleDemographic{
-						{Label: "given", Key: "given"},
-						{Label: "family", Key: "family"},
+						{Label: "given", Keys: []string{"given"}},
+						{Label: "family", Keys: []string{"family"}},
 					}},
 				},
 			},
@@ -764,13 +764,13 @@ func TestMatchConstraints(t *testing.T) {
 				Normalizations: &normalization.NormalizationSequence{Seq: []normalization.Normalization{lower}},
 				Rules: []rules.Rule{
 					{Label: "fullname", Components: []rules.RuleDemographic{
-						{Label: "given", Key: "given"},
-						{Label: "family", Key: "family"},
+						{Label: "given", Keys: []string{"given"}},
+						{Label: "family", Keys: []string{"family"}},
 					}},
 				},
 				Constraints: []rules.Rule{
 					{Label: "fullname_constraint", Components: []rules.RuleDemographic{
-						{Label: "suffix", Key: "suffix"},
+						{Label: "suffix", Keys: []string{"suffix"}},
 					}},
 				},
 			},
@@ -859,8 +859,8 @@ func TestBlockingAltOnNonFinalComponent(t *testing.T) {
 						Label: "fullname",
 						Components: []rules.RuleDemographic{
 							// Metaphone returns a blocking alt (Score: math.MaxInt16)
-							{Label: "given", Key: "given", Alternatives: metaphone.Metaphone},
-							{Label: "family", Key: "family", Alternatives: demographicalts.IdentityDemographicAlternativesFn},
+							{Label: "given", Keys: []string{"given"}, Alternatives: metaphone.Metaphone},
+							{Label: "family", Keys: []string{"family"}, Alternatives: demographicalts.IdentityDemographicAlternativesFn},
 						},
 					},
 				},
@@ -926,7 +926,7 @@ func TestBlockingPrerequisitePotentialDependentStage(t *testing.T) {
 					{
 						Label: "rule1",
 						Components: []rules.RuleDemographic{
-							{Label: "given", Key: "given", Alternatives: metaphone.Metaphone},
+							{Label: "given", Keys: []string{"given"}, Alternatives: metaphone.Metaphone},
 						},
 					},
 				},
@@ -941,7 +941,7 @@ func TestBlockingPrerequisitePotentialDependentStage(t *testing.T) {
 					{
 						Label: "rule2",
 						Components: []rules.RuleDemographic{
-							{Label: "family", Key: "family", Alternatives: demographicalts.IdentityDemographicAlternativesFn},
+							{Label: "family", Keys: []string{"family"}, Alternatives: demographicalts.IdentityDemographicAlternativesFn},
 						},
 					},
 				},
@@ -1000,7 +1000,7 @@ func TestMatchResultCollections(t *testing.T) {
 					{
 						Label: "rule1",
 						Components: []rules.RuleDemographic{
-							{Label: "given", Key: "given"},
+							{Label: "given", Keys: []string{"given"}},
 						},
 					},
 				},
@@ -1008,7 +1008,7 @@ func TestMatchResultCollections(t *testing.T) {
 					{
 						Label: "rule_constraint",
 						Components: []rules.RuleDemographic{
-							{Label: "suffix", Key: "suffix"},
+							{Label: "suffix", Keys: []string{"suffix"}},
 						},
 					},
 				},
@@ -1023,7 +1023,7 @@ func TestMatchResultCollections(t *testing.T) {
 					{
 						Label: "rule2",
 						Components: []rules.RuleDemographic{
-							{Label: "family", Key: "family"},
+							{Label: "family", Keys: []string{"family"}},
 						},
 					},
 				},
@@ -1121,4 +1121,82 @@ func TestMatchResultCollections(t *testing.T) {
 			t.Errorf("Expected stage2 to be NOT matched because stage1 failed")
 		}
 	})
+}
+
+func TestCrossMatch(t *testing.T) {
+	lower, _ := normalization.New("lowercase")
+	noop, _ := hashing.New("Noop")
+
+	// We want to see if Identity.FirstName can match by reading from raw Demographics keys.
+
+	mr, _ := matchingrules.New([]matchingrules.Stage{
+		{
+			Name: "stage1",
+			Rules: rules.RuleSet{
+				Normalizations: &normalization.NormalizationSequence{Seq: []normalization.Normalization{lower}},
+				Rules: []rules.Rule{
+					{
+						Label: "Identity",
+						Components: []rules.RuleDemographic{
+							{Label: "FirstName", Keys: []string{"first_name", "given", "nickname"}},
+						},
+					},
+				},
+			},
+			Requires: []string{},
+		},
+	})
+
+	matcher, _ := stagedrulematcher.New(
+		mr,
+		false,
+		noop.HashFunc,
+		[]byte{},
+		plaintextmatcher.PlaintextHashToString,
+	)
+
+	// The calcualted hash reads the value from first_name
+	rawCalc := &match.Demographics{
+		Raw: map[string]string{
+			"first_name": "John",
+		},
+	}
+	hashedCalc, _, _ := matcher.HashDemographics(rawCalc)
+
+	// our first test has a different value for first_name, but has a matching value in nickname
+	rawComp := &match.Demographics{
+		Raw: map[string]string{
+			"first_name": "Johnathan",
+			"nickname":   "John",
+		},
+	}
+	hashedComp, _, _ := matcher.HashDemographics(rawComp)
+
+	result, err := matcher.Match(hashedCalc, hashedComp)
+
+	if err != nil {
+		t.Fatalf("Unexpected error: %v", err)
+	}
+
+	if !result.Matched {
+		t.Errorf("Expected match for Identity.FirstName between first_name and nickname, but got Matched=false. Rules: %v", result.Rules)
+	}
+
+	// our second test doesn't have first_name at all, but it does have given, which should match
+	rawComp2 := &match.Demographics{
+		Raw: map[string]string{
+			"given": "John",
+		},
+	}
+	hashedComp2, _, _ := matcher.HashDemographics(rawComp2)
+
+	result2, err := matcher.Match(hashedCalc, hashedComp2)
+
+	if err != nil {
+		t.Fatalf("Unexpected error: %v", err)
+	}
+
+	if !result2.Matched {
+		t.Errorf("Expected match for Identity.FirstName between first_name and given, but got Matched=false. Rules: %v", result2.Rules)
+	}
 }

@@ -30,8 +30,8 @@ func TestPlaintextMatch(t *testing.T) {
 	simpleRules := rules.RuleSet{
 		Rules: []rules.Rule{
 			{Label: "fullname", Components: []rules.RuleDemographic{
-				{Label: "given", Key: "given"},
-				{Label: "family", Key: "family"},
+				{Label: "given", Keys: []string{"given"}},
+				{Label: "family", Keys: []string{"family"}},
 			}},
 		},
 	}
@@ -113,9 +113,9 @@ func TestPlaintextMatchWithPlaceholders(t *testing.T) {
 		Normalizations: &normalization.NormalizationSequence{Seq: []normalization.Normalization{lowercase}},
 		Rules: []rules.Rule{
 			{Components: []rules.RuleDemographic{
-				{Label: "given", Key: "given", Normalizations: &normalization.NormalizationSequence{Seq: []normalization.Normalization{names}}},
-				{Label: "birthDate", Key: "birthDate", Normalizations: &normalization.NormalizationSequence{Seq: []normalization.Normalization{dateofbirth}}},
-				{Label: "email", Key: "email", Normalizations: &normalization.NormalizationSequence{Seq: []normalization.Normalization{email}}},
+				{Label: "given", Keys: []string{"given"}, Normalizations: &normalization.NormalizationSequence{Seq: []normalization.Normalization{names}}},
+				{Label: "birthDate", Keys: []string{"birthDate"}, Normalizations: &normalization.NormalizationSequence{Seq: []normalization.Normalization{dateofbirth}}},
+				{Label: "email", Keys: []string{"email"}, Normalizations: &normalization.NormalizationSequence{Seq: []normalization.Normalization{email}}},
 			}},
 		},
 	}

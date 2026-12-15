@@ -9,11 +9,13 @@ import (
 )
 
 type RuleDemographic struct {
-	// TODO?: remove Label. It duplicates Key.
+	// Label is an input to the hash label for the Rule
 	Label          string
 	Normalizations *normalization.NormalizationSequence
-	// Key is the key by which we look up the demographic, not the value or hash itself
-	Key          string
+	// Keys is the set of raw demographic keys by which we look up the demographic, not the value or hash itself.
+	// Multiple keys may be specified to support given <-> nickname matches and historical name matches. Keys[0]
+	// serves as a fallback for unlabeled rule demographics.
+	Keys         []string
 	Alternatives demographicalts.DemographicAlternativesFn
 	Limit        int
 }
@@ -95,8 +97,15 @@ func (rs *RuleSet) Flatten() (FlattenedRuleSet, error) {
 		label := r.Label
 		marker := ""
 		for _, rd := range r.Components {
+			if len(rd.Keys) < 1 || len(rd.Keys[0]) == 0 {
+				return nil, fmt.Errorf("no keys provided for rule demographic: %v", rd)
+			}
+			componentlabel := rd.Label
+			if len(componentlabel) < 1 {
+				componentlabel = rd.Keys[0]
+			}
 			if len(r.Label) < 1 {
-				label = fmt.Sprintf("%s%s%s", label, marker, rd.Key)
+				label = fmt.Sprintf("%s%s%s", label, marker, componentlabel)
 			}
 
 			mergedseq := make([]normalization.Normalization, 0)
@@ -109,8 +118,9 @@ func (rs *RuleSet) Flatten() (FlattenedRuleSet, error) {
 			flatrdnorms := &normalization.NormalizationSequence{Seq: mergedseq}
 
 			layerComponents = append(layerComponents, RuleDemographic{
+				Label:          rd.Label,
 				Normalizations: flatrdnorms,
-				Key:            rd.Key,
+				Keys:           rd.Keys,
 				Alternatives:   rd.Alternatives,
 				Limit:          rd.Limit,
 			})

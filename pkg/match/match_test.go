@@ -69,8 +69,8 @@ func TestMatch(t *testing.T) {
 		Normalizations: &normalization.NormalizationSequence{Seq: []normalization.Normalization{lower}},
 		Rules: []rules.Rule{
 			{Label: "fullname", Components: []rules.RuleDemographic{
-				{Label: "given", Key: "given"},
-				{Label: "family", Key: "family", Alternatives: diacritics},
+				{Label: "given", Keys: []string{"given"}},
+				{Label: "family", Keys: []string{"family"}, Alternatives: diacritics},
 			}},
 		},
 	}
@@ -252,11 +252,11 @@ func TestMatchWithErrors(t *testing.T) {
 		Normalizations: &normalization.NormalizationSequence{Seq: []normalization.Normalization{errnorm, lower}},
 		Rules: []rules.Rule{
 			{Label: "fullname", Components: []rules.RuleDemographic{
-				{Label: "given", Key: "given"},
-				{Label: "family", Key: "family", Alternatives: diacritics},
+				{Label: "given", Keys: []string{"given"}},
+				{Label: "family", Keys: []string{"family"}, Alternatives: diacritics},
 			}},
 			{Label: "other", Components: []rules.RuleDemographic{
-				{Label: "error", Key: "error"},
+				{Label: "error", Keys: []string{"error"}},
 			}},
 		},
 	}
@@ -404,12 +404,12 @@ func TestMatchWithAllValuesNormalizedToBlanks(t *testing.T) {
 		Normalizations: &normalization.NormalizationSequence{Seq: []normalization.Normalization{emptynorm}},
 		Rules: []rules.Rule{
 			{Label: "fullname", Components: []rules.RuleDemographic{
-				{Label: "given", Key: "given"},
-				{Label: "family", Key: "family"},
+				{Label: "given", Keys: []string{"given"}},
+				{Label: "family", Keys: []string{"family"}},
 			}},
 			{Label: "other", Components: []rules.RuleDemographic{
-				{Label: "empty", Key: "empty"},
-				{Label: "notreal", Key: "notreal"},
+				{Label: "empty", Keys: []string{"empty"}},
+				{Label: "notreal", Keys: []string{"notreal"}},
 			}},
 		},
 	}
@@ -491,8 +491,8 @@ func TestNilMatcher(t *testing.T) {
 		Normalizations: &normalization.NormalizationSequence{Seq: []normalization.Normalization{lower}},
 		Rules: []rules.Rule{
 			{Label: "fullname", Components: []rules.RuleDemographic{
-				{Label: "given", Key: "given"},
-				{Label: "family", Key: "family"},
+				{Label: "given", Keys: []string{"given"}},
+				{Label: "family", Keys: []string{"family"}},
 			}},
 		},
 	}

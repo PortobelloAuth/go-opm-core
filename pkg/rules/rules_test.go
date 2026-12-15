@@ -21,9 +21,9 @@ func TestRuleSetFlatten(t *testing.T) {
 		},
 		Rules: []rules.Rule{
 			{Components: []rules.RuleDemographic{
-				{Label: "given", Key: "given"},
-				{Label: "birthDate", Key: "birthDate"},
-				{Label: "email", Key: "email"},
+				{Label: "given", Keys: []string{"given"}},
+				{Label: "birthDate", Keys: []string{"birthDate"}},
+				{Label: "email", Keys: []string{"email"}},
 			}},
 		},
 	}

@@ -85,97 +85,106 @@ func (m *Matcher) HashStages(raw *match.Demographics, stageNames []string) (*mat
 		componentspresent := 0
 
 		for _, rd := range flatrule.Components {
-			v, ok := raw.Raw[rd.Key]
-			if ok {
-				normv := v
-				if rd.Normalizations != nil {
-					var norm = normalization.Normalization(rd.Normalizations)
-					with, ok := norm.(normalization.ContextualNormalization)
-					if ok {
-						norm = with.WithContext(func(s string) (string, bool) {
-							v, ok := raw.Raw[s]
-							return v, ok
-						})
-					}
-					var err error
-					normv, err = norm.Apply(v)
-					if err != nil {
-						hashErrors = append(hashErrors, fmt.Errorf("error normalizing %q for %q: %w", rd.Key, flatrule.Label, err))
-						continue
-					}
-				}
+			var alts []demographicalts.DemographicAlternative
 
-				altFn := demographicalts.IdentityDemographicAlternativesFn
-				if rd.Alternatives != nil {
-					altFn = rd.Alternatives
-				}
-				alts := altFn(normv, rd.Key, rd.Limit)
-
-				thiscomponentpresent := false
-				// For each alt and each partial (if there are any) add a new partial
-				newpartials := slices.Collect(func(yield func(RuleValuePartial) bool) {
-					for _, a := range alts {
-						if a.Text == "" {
-							// empty normalized values MUST NOT be compared. DO NOT hash them.
-							// demographicalts as implemented here depend on the normalized value.
-							// TODO: Other alternative values (like nicknames and historical names)
-							// may require their own implementation or an adjustment to this logic.
-							// This check is implemented here instead of before the altFn is called
-							// to leave room for possible implementations.
+			for _, demokey := range rd.Keys {
+				v, ok := raw.Raw[demokey]
+				if ok && len(v) > 0 {
+					normv := v
+					if rd.Normalizations != nil {
+						var norm = normalization.Normalization(rd.Normalizations)
+						with, ok := norm.(normalization.ContextualNormalization)
+						if ok {
+							norm = with.WithContext(func(s string) (string, bool) {
+								v, ok := raw.Raw[s]
+								return v, ok
+							})
+						}
+						var err error
+						normv, err = norm.Apply(v)
+						if err != nil {
+							hashErrors = append(hashErrors, fmt.Errorf("error normalizing %q for %q: %w", demokey, flatrule.Label, err))
 							continue
 						}
-						thiscomponentpresent = true
+					}
 
-						// NOTE: a.Label here is the DemographicAlt label, not just the component label.
-						// This presents multiple challenges for us:
-						//   1. a.Label isn't available in the Match() method where we don't have the actual
-						//      demographics
-						//   2. a.Label isn't unique, many DemographicAlt values may share it
-						//
-						// We address these challenges by storing all of the hashes for a label in a list and
-						// by passing the RuleValuePartials in a similar list in HashDemographics.Aux. This
-						// allows us to determine if the comp hashes are intended to be a blocking or a fully
-						// matching comparison.
-						// NOTE: the RuleValuePartial labels are also used to generate the keys in
-						// HashDemographics. We do not want duplicates. If two rules generate the same label
-						// they also depend on the same components and DemographicAlts, therefore they have the
-						// same value. Rules with the same components are discouraged.
-						// NOTE: if BlockingAlt is true, this demographic alt may only be used for a potential
-						// match, not a conclusive match.
-						if len(partials) == 0 {
+					if len(normv) < 1 {
+						// empty normalized values MUST NOT be compared. DO NOT hash them.
+						// demographicalts as implemented here depend on the normalized value.
+						continue
+					}
+
+					altFn := demographicalts.IdentityDemographicAlternativesFn
+					if rd.Alternatives != nil {
+						altFn = rd.Alternatives
+					}
+					fmt.Printf("rd.Label: %q demokey: %q normv: %q\n", rd.Label, demokey, normv)
+					demokeyalts := altFn(normv, rd.Label, rd.Limit)
+					alts = append(alts, demokeyalts...)
+				}
+			}
+
+			thiscomponentpresent := false
+			// For each alt and each partial (if there are any) add a new partial
+			newpartials := slices.Collect(func(yield func(RuleValuePartial) bool) {
+				for _, a := range alts {
+					if a.Text == "" {
+						// empty DemographicAlt values also MUST NOT be compared. DO NOT hash them.
+						continue
+					}
+					thiscomponentpresent = true
+
+					// NOTE: a.Label here is the DemographicAlt label, not just the component label.
+					// This presents multiple challenges for us:
+					//   1. a.Label isn't available in the Match() method where we don't have the actual
+					//      demographics
+					//   2. a.Label isn't unique, many DemographicAlt values may share it
+					//
+					// We address these challenges by storing all of the hashes for a label in a list and
+					// by passing the RuleValuePartials in a similar list in HashDemographics.Aux. This
+					// allows us to determine if the comp hashes are intended to be a blocking or a fully
+					// matching comparison.
+					// NOTE: the RuleValuePartial labels are also used to generate the keys in
+					// HashDemographics. We do not want duplicates. If two rules generate the same label
+					// they also depend on the same components and DemographicAlts, therefore they have the
+					// same value. Rules with the same components are discouraged.
+					// NOTE: if BlockingAlt is true, this demographic alt may only be used for a potential
+					// match, not a conclusive match.
+					if len(partials) == 0 {
+						rvplabel := fmt.Sprintf("%s%%%s", flatrule.Label, a.Label)
+						if !yield(RuleValuePartial{
+							Stage:        fmr.Stage,
+							Label:        rvplabel,
+							Value:        a.Text,
+							BlockingAlt:  a.Score == math.MaxInt16,
+							IsConstraint: flatrule.IsConstraint,
+						}) {
+							return
+						}
+					} else {
+						for _, p := range partials {
+							rvplabel := fmt.Sprintf("%s:%s", p.Label, a.Label)
 							if !yield(RuleValuePartial{
 								Stage:        fmr.Stage,
-								Label:        fmt.Sprintf("%s%%%s", flatrule.Label, a.Label),
-								Value:        a.Text,
-								BlockingAlt:  a.Score == math.MaxInt16,
+								Label:        rvplabel,
+								Value:        fmt.Sprintf("%s|%s", p.Value, a.Text),
+								BlockingAlt:  p.BlockingAlt || a.Score == math.MaxInt16,
 								IsConstraint: flatrule.IsConstraint,
 							}) {
 								return
 							}
-						} else {
-							for _, p := range partials {
-								if !yield(RuleValuePartial{
-									Stage:        fmr.Stage,
-									Label:        fmt.Sprintf("%s:%s", p.Label, a.Label),
-									Value:        fmt.Sprintf("%s|%s", p.Value, a.Text),
-									BlockingAlt:  p.BlockingAlt || a.Score == math.MaxInt16,
-									IsConstraint: flatrule.IsConstraint,
-								}) {
-									return
-								}
-							}
 						}
 					}
-				})
-
-				if thiscomponentpresent {
-					componentspresent++
-					partials = newpartials
-				} else {
-					// no trustworthy values for the component means we must abandon the rule
-					// stop iterating through flatrule.Components
-					break
 				}
+			})
+
+			if thiscomponentpresent {
+				componentspresent++
+				partials = newpartials
+			} else {
+				// no trustworthy values for the component means we must abandon the rule
+				// stop iterating through flatrule.Components
+				break
 			}
 		}
 

@@ -20,8 +20,8 @@ func TestPlaintextMatcher_Match(t *testing.T) {
 				Normalizations: &normalization.NormalizationSequence{Seq: []normalization.Normalization{lower}},
 				Rules: []rules.Rule{
 					{Label: "fullname", Components: []rules.RuleDemographic{
-						{Label: "given", Key: "given"},
-						{Label: "family", Key: "family"},
+						{Label: "given", Keys: []string{"given"}},
+						{Label: "family", Keys: []string{"family"}},
 					}},
 				},
 			},
@@ -74,13 +74,13 @@ func TestPlaintextMatcher_Constraints(t *testing.T) {
 				Normalizations: &normalization.NormalizationSequence{Seq: []normalization.Normalization{lower}},
 				Rules: []rules.Rule{
 					{Label: "fullname", Components: []rules.RuleDemographic{
-						{Label: "given", Key: "given"},
-						{Label: "family", Key: "family"},
+						{Label: "given", Keys: []string{"given"}},
+						{Label: "family", Keys: []string{"family"}},
 					}},
 				},
 				Constraints: []rules.Rule{
 					{Label: "fullname_constraint", Components: []rules.RuleDemographic{
-						{Label: "suffix", Key: "suffix"},
+						{Label: "suffix", Keys: []string{"suffix"}},
 					}},
 				},
 			},
