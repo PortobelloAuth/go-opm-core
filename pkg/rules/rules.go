@@ -100,6 +100,11 @@ func (rs *RuleSet) Flatten() (FlattenedRuleSet, error) {
 			if len(rd.Keys) < 1 || len(rd.Keys[0]) == 0 {
 				return nil, fmt.Errorf("no keys provided for rule demographic: %v", rd)
 			}
+			for i, k := range rd.Keys {
+				if len(k) < 1 {
+					return nil, fmt.Errorf("empty key at index %d for rule demographic: %v", i, rd)
+				}
+			}
 			componentlabel := rd.Label
 			if len(componentlabel) < 1 {
 				componentlabel = rd.Keys[0]
@@ -118,7 +123,7 @@ func (rs *RuleSet) Flatten() (FlattenedRuleSet, error) {
 			flatrdnorms := &normalization.NormalizationSequence{Seq: mergedseq}
 
 			layerComponents = append(layerComponents, RuleDemographic{
-				Label:          rd.Label,
+				Label:          componentlabel,
 				Normalizations: flatrdnorms,
 				Keys:           rd.Keys,
 				Alternatives:   rd.Alternatives,

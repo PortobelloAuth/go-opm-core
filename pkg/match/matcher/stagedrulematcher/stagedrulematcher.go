@@ -118,12 +118,13 @@ func (m *Matcher) HashStages(raw *match.Demographics, stageNames []string) (*mat
 					if rd.Alternatives != nil {
 						altFn = rd.Alternatives
 					}
-					fmt.Printf("rd.Label: %q demokey: %q normv: %q\n", rd.Label, demokey, normv)
+
 					demokeyalts := altFn(normv, rd.Label, rd.Limit)
 					alts = append(alts, demokeyalts...)
 				}
 			}
 
+			seenalts := map[string][]string{}
 			thiscomponentpresent := false
 			// For each alt and each partial (if there are any) add a new partial
 			newpartials := slices.Collect(func(yield func(RuleValuePartial) bool) {
@@ -132,6 +133,18 @@ func (m *Matcher) HashStages(raw *match.Demographics, stageNames []string) (*mat
 						// empty DemographicAlt values also MUST NOT be compared. DO NOT hash them.
 						continue
 					}
+					altlist, found := seenalts[a.Label]
+					if !found {
+						altlist = make([]string, 0)
+					}
+					if slices.Contains(altlist, a.Text) {
+						// no need to create a duplicate
+						continue
+					}
+					// record that we've now seen this combination of Label and Text
+					altlist = append(altlist, a.Text)
+					seenalts[a.Label] = altlist
+
 					thiscomponentpresent = true
 
 					// NOTE: a.Label here is the DemographicAlt label, not just the component label.
