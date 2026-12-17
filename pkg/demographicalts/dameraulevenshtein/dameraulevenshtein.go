@@ -81,9 +81,10 @@ func Distance1(minLength int) demographicalts.DemographicAlternativesFn {
 				return
 			}
 			alts = append(alts, demographicalts.DemographicAlternative{
-				Label: editLabel,
-				Text:  text,
-				Score: score,
+				Label:    editLabel,
+				MayMatch: []string{name},
+				Text:     text,
+				Score:    score,
 			})
 		}
 

@@ -54,10 +54,12 @@ func Fold(dv string, name string, l int) []demographicalts.DemographicAlternativ
 	folded, err := folder.Apply(dv)
 	// err should never NOT be nil, but we'll be careful here anyway
 	if err == nil && folded != dv {
+		foldlabel := fmt.Sprintf("%s|fold", name)
 		a = append(a, demographicalts.DemographicAlternative{
-			Label: fmt.Sprintf("%s|fold", name),
-			Text:  folded,
-			Score: 0,
+			Label:    foldlabel,
+			MayMatch: []string{name, foldlabel},
+			Text:     folded,
+			Score:    0,
 		})
 	}
 
@@ -74,10 +76,12 @@ func Transliterate(dv string, name string, l int) []demographicalts.DemographicA
 
 	transliterated := anyascii.Transliterate(dv)
 	if transliterated != dv {
+		tlabel := fmt.Sprintf("%s|transliterate", name)
 		a = append(a, demographicalts.DemographicAlternative{
-			Label: fmt.Sprintf("%s|transliterate", name),
-			Text:  transliterated,
-			Score: 0,
+			Label:    tlabel,
+			MayMatch: []string{name, tlabel},
+			Text:     transliterated,
+			Score:    0,
 		})
 	}
 
@@ -94,10 +98,12 @@ func Pub28Substitute(dv string, name string, l int) []demographicalts.Demographi
 
 	sub, err := goprojectusat.Substitute(dv)
 	if err == nil && sub != dv {
+		slabel := fmt.Sprintf("%s|pub28substitute", name)
 		a = append(a, demographicalts.DemographicAlternative{
-			Label: fmt.Sprintf("%s|pub28substitute", name),
-			Text:  sub,
-			Score: 0,
+			Label:    slabel,
+			MayMatch: []string{name, slabel},
+			Text:     sub,
+			Score:    0,
 		})
 	}
 

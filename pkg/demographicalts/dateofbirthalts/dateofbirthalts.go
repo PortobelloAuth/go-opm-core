@@ -36,17 +36,19 @@ func PlusOrMinus1Day(dv string, name string, l int) []demographicalts.Demographi
 
 	if dateofbirth.DateRangeCheck(plus1) {
 		a = append(a, demographicalts.DemographicAlternative{
-			Label: fmt.Sprintf("%s|plus1day", name),
-			Text:  plus1.Format(isodate),
-			Score: 0,
+			Label:    fmt.Sprintf("%s|plus1day", name),
+			MayMatch: []string{name},
+			Text:     plus1.Format(isodate),
+			Score:    0,
 		})
 	}
 
 	if dateofbirth.DateRangeCheck(minus1) {
 		a = append(a, demographicalts.DemographicAlternative{
-			Label: fmt.Sprintf("%s|minus1day", name),
-			Text:  minus1.Format(isodate),
-			Score: 0,
+			Label:    fmt.Sprintf("%s|minus1day", name),
+			MayMatch: []string{name},
+			Text:     minus1.Format(isodate),
+			Score:    0,
 		})
 	}
 

@@ -82,8 +82,10 @@ func NGrams(n int, threshold int) (demographicalts.DemographicAlternativesFn, er
 					added[s] = true
 					a = append(a, demographicalts.DemographicAlternative{
 						Label: fmt.Sprintf("%s|%d-grams", name, n),
-						Text:  s,
-						Score: math.MaxInt16, // NOTE: never send scores over the wire
+						// TODO: custom logic here for MayMatch labels where we want a set of n-grams to match
+						MayMatch: []string{name, fmt.Sprintf("%s|%d-grams", name, n)},
+						Text:     s,
+						Score:    math.MaxInt16, // NOTE: never send scores over the wire
 					})
 				}
 			}

@@ -27,10 +27,10 @@ func init() {
 	})
 }
 
-func DemographicAlternatives(dv string, name string, l int) []demographicalts.DemographicAlternative {
+func DemographicAlternatives(dv string, baselabel string, l int) []demographicalts.DemographicAlternative {
 	a := make([]demographicalts.DemographicAlternative, 0)
 	a = append(a, demographicalts.DemographicAlternative{
-		Label: name,
+		Label: baselabel,
 		Text:  dv,
 		Score: 0,
 	})
@@ -39,6 +39,7 @@ func DemographicAlternatives(dv string, name string, l int) []demographicalts.De
 	folded, err := folder.Apply(lower)
 	if err == nil {
 		allnicknames := nicknames.GetNicknames(folded)
+		nicklabel := fmt.Sprintf("%s|nicknames", baselabel)
 
 		added := map[string]bool{}
 		for _, nick := range allnicknames {
@@ -47,9 +48,10 @@ func DemographicAlternatives(dv string, name string, l int) []demographicalts.De
 			if !found {
 				added[nick] = true
 				a = append(a, demographicalts.DemographicAlternative{
-					Label: fmt.Sprintf("%s|nicknames", name),
-					Text:  nick,
-					Score: 0,
+					Label:    nicklabel,
+					MayMatch: []string{baselabel, nicklabel},
+					Text:     nick,
+					Score:    0,
 				})
 			}
 		}

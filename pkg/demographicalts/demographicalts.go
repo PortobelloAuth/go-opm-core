@@ -38,6 +38,10 @@ func Register(specifier string, fn DemographicAlternativesConstructor) error {
 type DemographicAlternative struct {
 	// Label allows us to distinguish each demographic alternative in the resulting map
 	Label string
+	// MayMatch is the list of DemographicAlternative Labels that this one may be matched
+	// against. If empty, default to just the original label that was passed to the
+	// DemographicAlternativesFn that created this DemographicAlternative.
+	MayMatch []string
 	// Text is the new string to use instead of the input demographic
 	Text string
 	// Score indicates how much the demographic was changed and therefore

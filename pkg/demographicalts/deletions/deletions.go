@@ -81,13 +81,16 @@ func DeleteNAfterThreshold(n int, threshold int) (demographicalts.DemographicAlt
 			runes := []rune(folded)
 
 			// Generate all combinations of removing 'n' characters
-			generateDeletions(runes, n, func(s string) {
+			generateDeletions(runes, n, func(s string, deleted []int) {
 				if !added[s] {
 					added[s] = true
 					a = append(a, demographicalts.DemographicAlternative{
-						Label: fmt.Sprintf("%s|deletions", name),
-						Text:  s,
-						Score: len(runev) - len([]rune(s)), // NOTE: never send scores over the wire
+						Label: fmt.Sprintf("%s|deletions-%d", name, n),
+						// TODO: custom logic here for MayMatch labels where the labels take in to account
+						// the positions of the deleted characters
+						MayMatch: []string{name, fmt.Sprintf("%s|deletions-%d", name, n)},
+						Text:     s,
+						Score:    len(runev) - len([]rune(s)), // NOTE: never send scores over the wire
 					})
 				}
 			})
@@ -98,7 +101,7 @@ func DeleteNAfterThreshold(n int, threshold int) (demographicalts.DemographicAlt
 }
 
 // generateDeletions finds all combinations of removing n characters from the slice
-func generateDeletions(runes []rune, n int, callback func(string)) {
+func generateDeletions(runes []rune, n int, callback func(string, []int)) {
 	length := len(runes)
 	if n <= 0 || n >= length {
 		return
@@ -123,7 +126,7 @@ func generateDeletions(runes []rune, n int, callback func(string)) {
 			}
 			b.WriteRune(runes[i])
 		}
-		callback(b.String())
+		callback(b.String(), indices)
 
 		// Generate the next lexicographical combination of indices
 		i := n - 1

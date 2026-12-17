@@ -39,9 +39,16 @@ func New(mr *matchingrules.MatchingRules, hashlabels bool, h hashing.HashFunc, s
 type RuleValuePartial struct {
 	Stage        string
 	Label        string
+	MatchLabels  []string
 	Value        string
 	BlockingAlt  bool
 	IsConstraint bool
+}
+
+func rvpLabelFn(sep string) func(prefix, lbl string) string {
+	return func(prefix, lbl string) string {
+		return fmt.Sprintf("%s%s%s", prefix, sep, lbl)
+	}
 }
 
 func (m *Matcher) hashAndEncode(v string) (string, error) {
@@ -120,7 +127,13 @@ func (m *Matcher) HashStages(raw *match.Demographics, stageNames []string) (*mat
 					}
 
 					demokeyalts := altFn(normv, rd.Label, rd.Limit)
-					alts = append(alts, demokeyalts...)
+					for _, dka := range demokeyalts {
+						if len(dka.MayMatch) == 0 {
+							dka.MayMatch = []string{rd.Label}
+						}
+						// NOTE: append each dka here so that our default MayMatch doesn't get lost
+						alts = append(alts, dka)
+					}
 				}
 			}
 
@@ -163,11 +176,26 @@ func (m *Matcher) HashStages(raw *match.Demographics, stageNames []string) (*mat
 					// same value. Rules with the same components are discouraged.
 					// NOTE: if BlockingAlt is true, this demographic alt may only be used for a potential
 					// match, not a conclusive match.
+
+					// Populate MatchLabels []string in RuleValuePartial using the labels that the
+					// DemographicAlternativesFn says the alternative may match.
+					// This will result in a profusion of rule labels (cartesian product of each
+					// alternative's acceptable matches) but these don't go over the wire, so it should be
+					// workable.
+
+					labelFn := rvpLabelFn("%")
 					if len(partials) == 0 {
-						rvplabel := fmt.Sprintf("%s%%%s", flatrule.Label, a.Label)
+						rvplabel := labelFn(flatrule.Label, a.Label)
 						if !yield(RuleValuePartial{
-							Stage:        fmr.Stage,
-							Label:        rvplabel,
+							Stage: fmr.Stage,
+							Label: rvplabel,
+							MatchLabels: slices.Collect(func(yield func(string) bool) {
+								for _, ml := range a.MayMatch {
+									if !yield(labelFn(flatrule.Label, ml)) {
+										return
+									}
+								}
+							}),
 							Value:        a.Text,
 							BlockingAlt:  a.Score == math.MaxInt16,
 							IsConstraint: flatrule.IsConstraint,
@@ -175,11 +203,21 @@ func (m *Matcher) HashStages(raw *match.Demographics, stageNames []string) (*mat
 							return
 						}
 					} else {
+						labelFn = rvpLabelFn(":")
 						for _, p := range partials {
-							rvplabel := fmt.Sprintf("%s:%s", p.Label, a.Label)
+							rvplabel := labelFn(p.Label, a.Label)
 							if !yield(RuleValuePartial{
-								Stage:        fmr.Stage,
-								Label:        rvplabel,
+								Stage: fmr.Stage,
+								Label: rvplabel,
+								MatchLabels: slices.Collect(func(yield func(string) bool) {
+									for _, ml := range a.MayMatch {
+										for _, pmm := range p.MatchLabels {
+											if !yield(labelFn(pmm, ml)) {
+												return
+											}
+										}
+									}
+								}),
 								Value:        fmt.Sprintf("%s|%s", p.Value, a.Text),
 								BlockingAlt:  p.BlockingAlt || a.Score == math.MaxInt16,
 								IsConstraint: flatrule.IsConstraint,
@@ -258,7 +296,7 @@ func (m *Matcher) Match(calc, comp *match.HashedDemographics) (*match.MatchResul
 	}
 
 	// 1. Identify which rules matched, failed, or are unknown based on presence in comp.Hashes
-	for labelhash, rulehashes := range calc.Hashes {
+	for labelhash := range calc.Hashes {
 		partials, ok := labelhashes[labelhash]
 		if !ok {
 			// This should not occur!
@@ -272,15 +310,32 @@ func (m *Matcher) Match(calc, comp *match.HashedDemographics) (*match.MatchResul
 		}
 
 		matchedInComp := false
-		for _, rh := range rulehashes {
-			if slices.Contains(comphashes, rh) {
-				matchedInComp = true
-				break
-			}
-		}
+		// for the partials that apply to this label hash
+		for _, p := range partials {
+			fmt.Printf("partial labeled %q has MatchLabels %v\n", p.Label, p.MatchLabels)
+			// loop over the match labels
+			for _, ml := range p.MatchLabels {
+				var err error
+				hashkey := ml
+				if m.HashLabels {
+					hashkey, err = m.hashAndEncode(ml)
+					if err != nil {
+						return nil, err
+					}
+				}
 
-		if matchedInComp {
-			for _, p := range partials {
+				// get the match label's rulehashes from calc
+				rulehashes := calc.Hashes[hashkey]
+				fmt.Printf("For %q checking if %q has a matching hash:\n\trule hashes: %v\n\tcomp hashes: %v\n", labelhash, hashkey, rulehashes, comphashes)
+				for _, rh := range rulehashes {
+					if slices.Contains(comphashes, rh) {
+						matchedInComp = true
+						break
+					}
+				}
+			}
+
+			if matchedInComp {
 				if p.BlockingAlt {
 					blockingMatchedStages[p.Stage] = true
 				} else {
@@ -295,7 +350,9 @@ func (m *Matcher) Match(calc, comp *match.HashedDemographics) (*match.MatchResul
 					constraintdetail[labelhash] = true
 				}
 			}
-		} else {
+		}
+
+		if !matchedInComp {
 			// The sender sent hashes for this label, but none matched
 			for _, p := range partials {
 				knownStages[p.Stage] = true

@@ -39,10 +39,12 @@ func DemographicAlternatives(dv string, name string, l int) []demographicalts.De
 
 		// make certain that we're not just adding a duplicate of the original demographic value
 		if s != dv {
+			nvlabel := fmt.Sprintf("%s|novowels", name)
 			a = append(a, demographicalts.DemographicAlternative{
-				Label: fmt.Sprintf("%s|novowels", name),
-				Text:  s,
-				Score: len(dv) - len(s), // NOTE: never send scores over the wire
+				Label:    nvlabel,
+				MayMatch: []string{nvlabel},
+				Text:     s,
+				Score:    len(dv) - len(s), // NOTE: never send scores over the wire
 			})
 		}
 	}
