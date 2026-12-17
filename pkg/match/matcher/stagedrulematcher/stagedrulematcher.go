@@ -312,6 +312,7 @@ func (m *Matcher) Match(calc, comp *match.HashedDemographics) (*match.MatchResul
 		matchedInComp := false
 		// for the partials that apply to this label hash
 		for _, p := range partials {
+			partialmatched := false
 			// loop over the match labels
 			for _, ml := range p.MatchLabels {
 				var err error
@@ -327,7 +328,7 @@ func (m *Matcher) Match(calc, comp *match.HashedDemographics) (*match.MatchResul
 				rulehashes := calc.Hashes[hashkey]
 				for _, rh := range rulehashes {
 					if slices.Contains(comphashes, rh) {
-						matchedInComp = true
+						partialmatched = true
 						break
 					}
 				}
@@ -337,7 +338,8 @@ func (m *Matcher) Match(calc, comp *match.HashedDemographics) (*match.MatchResul
 			// matched with comp. Mark it as a success.
 			// DO NOT break in case we have only had a blocking
 			// match so far but could have a confirmed match.
-			if matchedInComp {
+			if partialmatched {
+				matchedInComp = true
 				if p.BlockingAlt {
 					blockingMatchedStages[p.Stage] = true
 				} else {

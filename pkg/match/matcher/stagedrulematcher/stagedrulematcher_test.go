@@ -1207,9 +1207,6 @@ func TestMatchWithMatchLabels(t *testing.T) {
 	lower, _ := normalization.New("lowercase")
 	noop, _ := hashing.New("Noop")
 
-	// Register alternatives functions if not already registered by init
-	// But they are registered in their own packages which are imported.
-
 	mr, _ := matchingrules.New([]matchingrules.Stage{
 		{
 			Name: "dob_stage",
