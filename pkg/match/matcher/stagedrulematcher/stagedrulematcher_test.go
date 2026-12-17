@@ -6,6 +6,8 @@ import (
 	"testing"
 
 	"github.com/PortobelloAuth/go-opm-core/pkg/demographicalts"
+	"github.com/PortobelloAuth/go-opm-core/pkg/demographicalts/dameraulevenshtein"
+	dateofbirthalts "github.com/PortobelloAuth/go-opm-core/pkg/demographicalts/dateofbirthalts"
 	_ "github.com/PortobelloAuth/go-opm-core/pkg/demographicalts/diacriticalts"
 	"github.com/PortobelloAuth/go-opm-core/pkg/demographicalts/metaphone"
 	"github.com/PortobelloAuth/go-opm-core/pkg/hashing"
@@ -1199,4 +1201,87 @@ func TestCrossMatch(t *testing.T) {
 	if !result2.Matched {
 		t.Errorf("Expected match for Identity.FirstName between first_name and given, but got Matched=false. Rules: %v", result2.Rules)
 	}
+}
+
+func TestMatchWithMatchLabels(t *testing.T) {
+	lower, _ := normalization.New("lowercase")
+	noop, _ := hashing.New("Noop")
+
+	// Register alternatives functions if not already registered by init
+	// But they are registered in their own packages which are imported.
+
+	mr, _ := matchingrules.New([]matchingrules.Stage{
+		{
+			Name: "dob_stage",
+			Rules: rules.RuleSet{
+				Normalizations: &normalization.NormalizationSequence{Seq: []normalization.Normalization{lower}},
+				Rules: []rules.Rule{
+					{
+						Label: "dob_rule",
+						Components: []rules.RuleDemographic{
+							{Label: "dob", Keys: []string{"dob"}, Alternatives: dateofbirthalts.PlusOrMinus1Day},
+						},
+					},
+				},
+			},
+			Requires: []string{},
+		},
+		{
+			Name: "levenshtein_stage",
+			Rules: rules.RuleSet{
+				Normalizations: &normalization.NormalizationSequence{Seq: []normalization.Normalization{lower}},
+				Rules: []rules.Rule{
+					{
+						Label: "lev_rule",
+						Components: []rules.RuleDemographic{
+							{Label: "name", Keys: []string{"name"}, Alternatives: dameraulevenshtein.Distance1(5)},
+						},
+					},
+				},
+			},
+			Requires: []string{},
+		},
+	})
+
+	matcher, _ := stagedrulematcher.New(mr, false, noop.HashFunc, []byte{}, plaintextmatcher.PlaintextHashToString)
+
+	t.Run("DOB +/- 1 day match", func(t *testing.T) {
+		// calc = 1980-05-10
+		// comp = 1980-05-11
+		rawCalc := &match.Demographics{Raw: map[string]string{"dob": "1980-05-10"}}
+		rawComp := &match.Demographics{Raw: map[string]string{"dob": "1980-05-11"}}
+
+		hashedCalc, _, _ := matcher.HashDemographics(rawCalc)
+		hashedComp, _, _ := matcher.HashDemographics(rawComp)
+
+		result, err := matcher.Match(hashedCalc, hashedComp)
+		if err != nil {
+			t.Fatalf("Unexpected error: %v", err)
+		}
+
+		if !result.Matched {
+			t.Errorf("Expected DOB +/- 1 day to match, but got Matched=%t. Result: %+v", result.Matched, result)
+		}
+	})
+
+	t.Run("Levenshtein distance 2 should NOT match", func(t *testing.T) {
+		// johnson vs jahnsen (distance 2: o->a, n->n, s->s, o->e, n->n... wait)
+		// j o h n s o n
+		// j a h n s e n
+		// edits: o->a, o->e. Total 2.
+		rawCalc := &match.Demographics{Raw: map[string]string{"name": "johnson"}}
+		rawComp := &match.Demographics{Raw: map[string]string{"name": "jahnsen"}}
+
+		hashedCalc, _, _ := matcher.HashDemographics(rawCalc)
+		hashedComp, _, _ := matcher.HashDemographics(rawComp)
+
+		result, err := matcher.Match(hashedCalc, hashedComp)
+		if err != nil {
+			t.Fatalf("Unexpected error: %v", err)
+		}
+
+		if result.Matched {
+			t.Errorf("Expected Levenshtein distance 2 NOT to match, but got Matched=%t. Result: %+v", result.Matched, result)
+		}
+	})
 }
