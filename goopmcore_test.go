@@ -148,7 +148,7 @@ func TestPlaintextMatchWithPlaceholders(t *testing.T) {
 func testcaseMatchingRules(t *testing.T, key, alt string) *matchingrules.MatchingRules {
 	fn, err := demographicalts.New(alt)
 	if err != nil {
-		t.Fatal(err)
+		t.Fatalf("error initializing demographic alt %s for test: %s", alt, err)
 	}
 
 	tcRules := rules.RuleSet{Rules: []rules.Rule{{Label: "testrule", Components: []rules.RuleDemographic{
@@ -163,6 +163,9 @@ func testcaseMatchingRules(t *testing.T, key, alt string) *matchingrules.Matchin
 	}
 
 	mrules, err := matchingrules.New(stages)
+	if err != nil {
+		t.Fatalf("error initializing matching rules for test: %s", err)
+	}
 	return mrules
 }
 
