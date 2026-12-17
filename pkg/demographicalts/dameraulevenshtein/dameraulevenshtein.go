@@ -64,7 +64,9 @@ func Distance1(minLength int) demographicalts.DemographicAlternativesFn {
 		})
 
 		runes := []rune(dv)
-		if len(runes) < minLength {
+		// NOTE: minLength-1 so that we can produce insertions that will match a
+		// 5-character string.
+		if len(runes) < (minLength - 1) {
 			return alts
 		}
 
@@ -88,30 +90,39 @@ func Distance1(minLength int) demographicalts.DemographicAlternativesFn {
 			})
 		}
 
-		for i := range runes {
-			add(deleteAt(runes, i))
-		}
-
+		// If the string is 1 less than minLength then we will include only the
+		// insertions (as the inverse of delete) to allow a length 5 name to
+		// match one that is length 4.
+		// TODO: decide whether this reveals too much information by indicating
+		// the length of the input string through the number of hashes exposed.
+		// NOTE: technically all dameraulevenshtein alts have this problem
+		// because the number of hashes is a function of the number of runes.
 		for i := 0; i <= len(runes); i++ {
 			for _, c := range editAlphabet {
 				add(insertAt(runes, i, c))
 			}
 		}
 
-		for i, r := range runes {
-			for _, c := range editAlphabet {
-				if c == r {
+		if len(runes) >= minLength {
+			for i := range runes {
+				add(deleteAt(runes, i))
+			}
+
+			for i, r := range runes {
+				for _, c := range editAlphabet {
+					if c == r {
+						continue
+					}
+					add(substituteAt(runes, i, c))
+				}
+			}
+
+			for i := 0; i < len(runes)-1; i++ {
+				if runes[i] == runes[i+1] {
 					continue
 				}
-				add(substituteAt(runes, i, c))
+				add(transposeAt(runes, i))
 			}
-		}
-
-		for i := 0; i < len(runes)-1; i++ {
-			if runes[i] == runes[i+1] {
-				continue
-			}
-			add(transposeAt(runes, i))
 		}
 
 		return alts

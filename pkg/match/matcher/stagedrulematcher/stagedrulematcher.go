@@ -312,7 +312,6 @@ func (m *Matcher) Match(calc, comp *match.HashedDemographics) (*match.MatchResul
 		matchedInComp := false
 		// for the partials that apply to this label hash
 		for _, p := range partials {
-			fmt.Printf("partial labeled %q has MatchLabels %v\n", p.Label, p.MatchLabels)
 			// loop over the match labels
 			for _, ml := range p.MatchLabels {
 				var err error
@@ -326,7 +325,6 @@ func (m *Matcher) Match(calc, comp *match.HashedDemographics) (*match.MatchResul
 
 				// get the match label's rulehashes from calc
 				rulehashes := calc.Hashes[hashkey]
-				fmt.Printf("For %q checking if %q has a matching hash:\n\trule hashes: %v\n\tcomp hashes: %v\n", labelhash, hashkey, rulehashes, comphashes)
 				for _, rh := range rulehashes {
 					if slices.Contains(comphashes, rh) {
 						matchedInComp = true

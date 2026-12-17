@@ -86,10 +86,24 @@ func TestBelowMinLength(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	for _, in := range []string{"smit", "abcé", ""} {
+	// 2 less than minLength should produce only the identity
+	for _, in := range []string{"cue", "abé", ""} {
 		out := fn(in, "street", 0)
 		if len(out) != 1 || out[0].Text != in || out[0].Label != "street" || out[0].Score != 0 {
 			t.Errorf("%q (%d runes) = %#v, want only the identity alternative", in, len([]rune(in)), out)
+		}
+	}
+
+	// 1 less than minLength should produce only the identity and insertions
+	testcases := []struct {
+		in          string
+		expectedLen int
+	}{{"smit", 182}, {"abcé", 183}}
+
+	for _, tc := range testcases {
+		out := fn(tc.in, "street", 0)
+		if len(out) != tc.expectedLen || out[0].Text != tc.in || out[0].Label != "street" || out[0].Score != 0 {
+			t.Errorf("%q (%d runes, 1 less than minLength) = %d alternatives; want only the identity and insertion alternatives", tc.in, len([]rune(tc.in)), len(out))
 		}
 	}
 
@@ -98,8 +112,11 @@ func TestBelowMinLength(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if out := defaults("smit", "street", 0); len(out) != 1 {
-		t.Errorf("default specifier edited a 4-rune string: %#v", out)
+	if out := defaults("cat", "street", 0); len(out) != 1 {
+		t.Errorf("default specifier edited a 3-rune string: %#v", out)
+	}
+	if out := defaults("smit", "street", 0); len(out) != 182 {
+		t.Errorf("default specifier produced an unexpected number of insertions for a 4-rune string: %d", len(out))
 	}
 	if out := defaults("smith", "street", 0); len(out) < 2 {
 		t.Errorf("default specifier produced no edits for a 5-rune string")
@@ -114,8 +131,8 @@ func TestBelowMinLength(t *testing.T) {
 	if _, ok := index(at)["mit"]; !ok {
 		t.Errorf("minLength 4 should delete from %q, got %d alternatives", "smit", len(at))
 	}
-	if out := shorter("smi", "name", 0); len(out) != 1 {
-		t.Errorf("3-rune string with minLength 4 = %#v", out)
+	if out := shorter("smi", "name", 0); len(out) != 146 {
+		t.Errorf("3-rune string with minLength 4 = %d alternatives", len(out))
 	}
 }
 
@@ -130,8 +147,8 @@ func TestNonASCIIRuneIsOneRune(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if out := fn(short, "name", 0); len(out) != 1 || out[0].Text != short {
-		t.Fatalf("4-rune string %q = %#v, want identity only", short, out)
+	if out := fn(short, "name", 0); len(out) != 183 || out[0].Text != short {
+		t.Fatalf("4-rune string %q = %d alternatives; want identity and insertions only", short, len(out))
 	}
 
 	// í is one rune (two bytes). Deletion, substitution, and transposition
@@ -177,8 +194,8 @@ func TestNonASCIIRuneIsOneRune(t *testing.T) {
 	if len([]rune(shortEmoji)) != 4 || len(shortEmoji) < 5 {
 		t.Fatalf("setup: %q is %d bytes and %d runes", shortEmoji, len(shortEmoji), len([]rune(shortEmoji)))
 	}
-	if out := fn(shortEmoji, "name", 0); len(out) != 1 {
-		t.Errorf("%q = %d alternatives, want identity only", shortEmoji, len(out))
+	if out := fn(shortEmoji, "name", 0); len(out) != 183 {
+		t.Errorf("%q = %d alternatives, want identity and insertions only", shortEmoji, len(out))
 	}
 }
 

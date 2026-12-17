@@ -6,6 +6,9 @@ import (
 
 	goopmcore "github.com/PortobelloAuth/go-opm-core"
 	"github.com/PortobelloAuth/go-opm-core/internal/test/placeholdertestfixture"
+	"github.com/PortobelloAuth/go-opm-core/pkg/demographicalts"
+	_ "github.com/PortobelloAuth/go-opm-core/pkg/demographicalts/dameraulevenshtein"
+	_ "github.com/PortobelloAuth/go-opm-core/pkg/demographicalts/dateofbirthalts"
 	"github.com/PortobelloAuth/go-opm-core/pkg/match"
 	"github.com/PortobelloAuth/go-opm-core/pkg/match/matchingrules"
 	"github.com/PortobelloAuth/go-opm-core/pkg/normalization"
@@ -139,5 +142,62 @@ func TestPlaintextMatchWithPlaceholders(t *testing.T) {
 
 	if result {
 		t.Fatalf("Match %v and %v should be false: %v", check, against_fail, result)
+	}
+}
+
+func testcaseMatchingRules(t *testing.T, key, alt string) *matchingrules.MatchingRules {
+	fn, err := demographicalts.New(alt)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	tcRules := rules.RuleSet{Rules: []rules.Rule{{Label: "testrule", Components: []rules.RuleDemographic{
+		{Keys: []string{key}, Alternatives: fn}, {Keys: []string{"phone"}},
+	}}}}
+
+	stages := []matchingrules.Stage{
+		{
+			Name:  "default",
+			Rules: tcRules,
+		},
+	}
+
+	mrules, err := matchingrules.New(stages)
+	return mrules
+}
+
+func TestDemographicAltMatchLabels(t *testing.T) {
+	cases := []struct {
+		name     string
+		key      string
+		alt      string
+		a        string
+		b        string
+		expected bool
+	}{
+		{"dob same", "birthDate", "dateofbirth", "1980-05-10", "1980-05-10", true},
+		{"dob +1", "birthDate", "dateofbirth", "1980-05-10", "1980-05-11", true},
+		{"dob -1", "birthDate", "dateofbirth", "1980-05-10", "1980-05-09", true},
+		{"dob +2", "birthDate", "dateofbirth", "1980-05-10", "1980-05-12", false},
+		{"dob -2", "birthDate", "dateofbirth", "1980-05-10", "1980-05-08", false},
+		{"DL dist1", "family", "dameraulevenshtein-1-5", "johnson", "johnsen", true},
+		{"DL dist2", "family", "dameraulevenshtein-1-5", "johnson", "jahnsen", false},
+		{"DL dist3", "family", "dameraulevenshtein-1-5", "johnson", "jahnsax", false},
+		{"DL 5 vs 4", "family", "dameraulevenshtein-1-5", "smith", "smit", true},
+	}
+
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			a := &match.Demographics{Raw: map[string]string{c.key: c.a, "phone": "5551234567"}}
+			b := &match.Demographics{Raw: map[string]string{c.key: c.b, "phone": "5551234567"}}
+			matched, err := goopmcore.PlaintextMatch(a, b, testcaseMatchingRules(t, c.key, c.alt))
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			if matched != c.expected {
+				t.Fatalf("matched was %t when we expected %t", matched, c.expected)
+			}
+		})
 	}
 }
