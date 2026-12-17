@@ -333,6 +333,10 @@ func (m *Matcher) Match(calc, comp *match.HashedDemographics) (*match.MatchResul
 				}
 			}
 
+			// A partial with this labelhash successfully
+			// matched with comp. Mark it as a success.
+			// DO NOT break in case we have only had a blocking
+			// match so far but could have a confirmed match.
 			if matchedInComp {
 				if p.BlockingAlt {
 					blockingMatchedStages[p.Stage] = true
@@ -350,6 +354,8 @@ func (m *Matcher) Match(calc, comp *match.HashedDemographics) (*match.MatchResul
 			}
 		}
 
+		// none of the partials with this labelhash successfully
+		// matched with comp. Mark it as a failure.
 		if !matchedInComp {
 			// The sender sent hashes for this label, but none matched
 			for _, p := range partials {
