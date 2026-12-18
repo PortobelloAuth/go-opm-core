@@ -5,9 +5,14 @@ import (
 	"strings"
 
 	"github.com/PortobelloAuth/go-opm-core/pkg/hashing"
+	"github.com/PortobelloAuth/go-opm-core/pkg/match/matchingrules"
 	"github.com/PortobelloAuth/go-opm-core/pkg/network_settings"
-	"github.com/PortobelloAuth/go-opm-core/pkg/rules"
+	"github.com/PortobelloAuth/go-opm-core/pkg/network_settings/hashrouted"
 )
+
+// HashRoutedChallengeSettings must always satisfy the full hash-routed
+// family interface; this fails the build if the accessors drift from it.
+var _ hashrouted.HashRoutedNetworkSettings = (*HashRoutedChallengeSettings)(nil)
 
 func init() {
 	err := network_settings.Register(
@@ -22,8 +27,10 @@ func init() {
 type HashRoutedChallengeSettings struct {
 	// should always be "hash-routed-challenge"
 	NetworkType string
-	// the set of rules that apply to this network
-	MatchRules *rules.RuleSet
+	// the staged matching rules that apply to this network, constructed via
+	// matchingrules.New. All MatchingRules fields are unexported, so this is
+	// not populated from JSON config — set it programmatically.
+	MatchRules *matchingrules.MatchingRules
 	// the demographics that are used to generate routing keys
 	RoutingKeyDemographics []string
 	// the hash used for routing keys and challenges
@@ -60,34 +67,34 @@ func (hrc *HashRoutedChallengeSettings) Type() string {
 	return hrc.NetworkType
 }
 
-func (hrc *HashRoutedChallengeSettings) MatchingRules() *rules.RuleSet {
-	return nil
+func (hrc *HashRoutedChallengeSettings) MatchingRules() *matchingrules.MatchingRules {
+	return hrc.MatchRules
 }
 
 func (hrc *HashRoutedChallengeSettings) RoutingKeys() []string {
-	return nil
+	return hrc.RoutingKeyDemographics
 }
 
 func (hrc *HashRoutedChallengeSettings) HashFunc() hashing.HashFunc {
-	return nil
+	return hrc.HashFn
 }
 
 func (hrc *HashRoutedChallengeSettings) RequestCredentialType() string {
-	return ""
+	return hrc.RequestCredentials
 }
 
 func (hrc *HashRoutedChallengeSettings) AuthenticationStyle() string {
-	return ""
+	return hrc.NetAuthenticationStyle
 }
 
 func (hrc *HashRoutedChallengeSettings) SaltStrategy() string {
-	return ""
+	return hrc.RoutingSaltStrategy
 }
 
 func (hrc *HashRoutedChallengeSettings) AsymmetricEncryptionType() string {
-	return ""
+	return hrc.AsymEncryptionType
 }
 
 func (hrc *HashRoutedChallengeSettings) SymmetricEncryptionType() string {
-	return ""
+	return hrc.SymEncryptionType
 }

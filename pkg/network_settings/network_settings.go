@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/PortobelloAuth/go-opm-core/pkg/rules"
+	"github.com/PortobelloAuth/go-opm-core/pkg/match/matchingrules"
 )
 
 type NetworkSettingsConstructor func(specifier string) (NetworkSettings, error)
@@ -37,7 +37,7 @@ func Register(specifier string, fn NetworkSettingsConstructor) error {
 
 type NetworkSettings interface {
 	Type() string
-	MatchingRules() *rules.RuleSet
+	MatchingRules() *matchingrules.MatchingRules
 	RequestCredentialType() string
 	AuthenticationStyle() string
 }
@@ -85,6 +85,8 @@ func (u *TypedNetworkSettings) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &n); err != nil {
 		return fmt.Errorf("Error parsing NetworkSettings: %w", err)
 	}
+
+	u.Settings = &n
 
 	return nil
 }
