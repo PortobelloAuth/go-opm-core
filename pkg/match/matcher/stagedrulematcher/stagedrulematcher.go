@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"math/bits"
 	"slices"
 
 	"github.com/PortobelloAuth/go-opm-core/pkg/demographicalts"
@@ -11,6 +12,7 @@ import (
 	"github.com/PortobelloAuth/go-opm-core/pkg/match"
 	"github.com/PortobelloAuth/go-opm-core/pkg/match/matchingrules"
 	"github.com/PortobelloAuth/go-opm-core/pkg/normalization"
+	"github.com/PortobelloAuth/go-opm-core/pkg/randbytes"
 )
 
 // Matcher is a match.Matcher with the various fields that used to be in HashedDemographics
@@ -24,6 +26,19 @@ type Matcher struct {
 	Salt          []byte
 	Encode        func([]byte) (string, error)
 	MatchingRules *matchingrules.MatchingRules
+	// PadHashes, if set, maps the number of real hashes for a label to the number to send. The
+	// difference is filled with decoy hashes of random values, which can never match, so the count
+	// no longer reveals the length of the source demographic. See NextPowerOfTwo. nil sends the
+	// real count.
+	PadHashes func(n int) int
+}
+
+// NextPowerOfTwo is a PadHashes bucket function that rounds n up to the next power of two.
+func NextPowerOfTwo(n int) int {
+	if n <= 1 {
+		return n
+	}
+	return 1 << bits.Len(uint(n-1))
 }
 
 func New(mr *matchingrules.MatchingRules, hashlabels bool, h hashing.HashFunc, s []byte, enc func([]byte) (string, error)) (*Matcher, error) {
@@ -61,6 +76,30 @@ func (m *Matcher) hashAndEncode(v string) (string, error) {
 		return "", fmt.Errorf("encoding error: %w", err)
 	}
 	return hashv, nil
+}
+
+func (m *Matcher) padAndShuffle(hl []string) ([]string, error) {
+	if m.PadHashes != nil {
+		for want := m.PadHashes(len(hl)); len(hl) < want; {
+			decoy, err := randbytes.RandomBytes(16)
+			if err != nil {
+				return nil, err
+			}
+			h, err := m.hashAndEncode(string(decoy))
+			if err != nil {
+				return nil, err
+			}
+			hl = append(hl, h)
+		}
+	}
+	for i := len(hl) - 1; i > 0; i-- {
+		j, err := randbytes.RandomIntn(i + 1)
+		if err != nil {
+			return nil, err
+		}
+		hl[i], hl[j] = hl[j], hl[i]
+	}
+	return hl, nil
 }
 
 // HashDemographics creates HashedDemographics from Demographics by applying the Matcher's RuleSet
@@ -270,6 +309,17 @@ func (m *Matcher) HashStages(raw *match.Demographics, stageNames []string) (*mat
 				hashes[hashkey] = existing
 			}
 		}
+	}
+
+	// the order of the hashes within a label reveals the order the alternatives were generated in
+	// (so, for example, which characters were deleted), and their number reveals the length of the
+	// value, so decoy-pad and shuffle each label's list.
+	for k, hl := range hashes {
+		padded, err := m.padAndShuffle(hl)
+		if err != nil {
+			return nil, nil, fmt.Errorf("unable to pad hashes for %q: %w", k, err)
+		}
+		hashes[k] = padded
 	}
 
 	return &match.HashedDemographics{

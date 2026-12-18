@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"fmt"
 	"math"
+	"math/big"
 )
 
 // RandomBytes creates a cryptographically secure random byte slice.
@@ -63,4 +64,16 @@ func MaskToBits(source []byte, length uint32) ([]byte, error) {
 	}
 
 	return bytes, nil
+}
+
+// RandomIntn returns a cryptographically secure random int in [0, n). n must be positive.
+func RandomIntn(n int) (int, error) {
+	if n <= 0 {
+		return 0, fmt.Errorf("RandomIntn requires n > 0, got %d", n)
+	}
+	v, err := rand.Int(rand.Reader, big.NewInt(int64(n)))
+	if err != nil {
+		return 0, err
+	}
+	return int(v.Int64()), nil
 }
