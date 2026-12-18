@@ -4,10 +4,10 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/PortobelloAuth/go-opm-core/pkg/match/matchingrules"
 	"github.com/PortobelloAuth/go-opm-core/pkg/network_settings"
 	"github.com/PortobelloAuth/go-opm-core/pkg/network_settings/hashrouted"
 	"github.com/PortobelloAuth/go-opm-core/pkg/network_settings/hashrouted/hashroutedchallenge"
-	"github.com/PortobelloAuth/go-opm-core/pkg/rules"
 )
 
 func TestNewHashRoutedChallenge(t *testing.T) {
@@ -71,7 +71,7 @@ func TestHashRoutedChallengeAccessors(t *testing.T) {
 
 	// Populate every field and verify each accessor returns it.
 	wantKeys := []string{"given", "family"}
-	hrc.MatchRules = &rules.RuleSet{}
+	hrc.MatchRules = &matchingrules.MatchingRules{}
 	hrc.RoutingKeyDemographics = wantKeys
 	hrc.HashFn = func(source string, salt []byte) ([]byte, error) { return []byte(source), nil }
 	hrc.RequestCredentials = "verifiable-credential"
