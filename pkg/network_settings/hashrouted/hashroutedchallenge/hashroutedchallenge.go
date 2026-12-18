@@ -5,9 +5,9 @@ import (
 	"strings"
 
 	"github.com/PortobelloAuth/go-opm-core/pkg/hashing"
+	"github.com/PortobelloAuth/go-opm-core/pkg/match/matchingrules"
 	"github.com/PortobelloAuth/go-opm-core/pkg/network_settings"
 	"github.com/PortobelloAuth/go-opm-core/pkg/network_settings/hashrouted"
-	"github.com/PortobelloAuth/go-opm-core/pkg/rules"
 )
 
 // HashRoutedChallengeSettings must always satisfy the full hash-routed
@@ -27,8 +27,10 @@ func init() {
 type HashRoutedChallengeSettings struct {
 	// should always be "hash-routed-challenge"
 	NetworkType string
-	// the set of rules that apply to this network
-	MatchRules *rules.RuleSet
+	// the staged matching rules that apply to this network, constructed via
+	// matchingrules.New. All MatchingRules fields are unexported, so this is
+	// not populated from JSON config — set it programmatically.
+	MatchRules *matchingrules.MatchingRules
 	// the demographics that are used to generate routing keys
 	RoutingKeyDemographics []string
 	// the hash used for routing keys and challenges
@@ -65,7 +67,7 @@ func (hrc *HashRoutedChallengeSettings) Type() string {
 	return hrc.NetworkType
 }
 
-func (hrc *HashRoutedChallengeSettings) MatchingRules() *rules.RuleSet {
+func (hrc *HashRoutedChallengeSettings) MatchingRules() *matchingrules.MatchingRules {
 	return hrc.MatchRules
 }
 

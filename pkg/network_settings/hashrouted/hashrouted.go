@@ -2,12 +2,12 @@ package hashrouted
 
 import (
 	"github.com/PortobelloAuth/go-opm-core/pkg/hashing"
-	"github.com/PortobelloAuth/go-opm-core/pkg/rules"
+	"github.com/PortobelloAuth/go-opm-core/pkg/match/matchingrules"
 )
 
 type HashRoutedNetworkSettings interface {
 	Type() string
-	MatchingRules() *rules.RuleSet
+	MatchingRules() *matchingrules.MatchingRules
 	RoutingKeys() []string
 	HashFunc() hashing.HashFunc
 	RequestCredentialType() string
