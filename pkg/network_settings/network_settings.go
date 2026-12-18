@@ -86,5 +86,7 @@ func (u *TypedNetworkSettings) UnmarshalJSON(data []byte) error {
 		return fmt.Errorf("Error parsing NetworkSettings: %w", err)
 	}
 
+	u.Settings = &n
+
 	return nil
 }

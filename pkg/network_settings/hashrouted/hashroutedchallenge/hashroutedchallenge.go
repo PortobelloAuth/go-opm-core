@@ -6,8 +6,13 @@ import (
 
 	"github.com/PortobelloAuth/go-opm-core/pkg/hashing"
 	"github.com/PortobelloAuth/go-opm-core/pkg/network_settings"
+	"github.com/PortobelloAuth/go-opm-core/pkg/network_settings/hashrouted"
 	"github.com/PortobelloAuth/go-opm-core/pkg/rules"
 )
+
+// HashRoutedChallengeSettings must always satisfy the full hash-routed
+// family interface; this fails the build if the accessors drift from it.
+var _ hashrouted.HashRoutedNetworkSettings = (*HashRoutedChallengeSettings)(nil)
 
 func init() {
 	err := network_settings.Register(
@@ -61,33 +66,33 @@ func (hrc *HashRoutedChallengeSettings) Type() string {
 }
 
 func (hrc *HashRoutedChallengeSettings) MatchingRules() *rules.RuleSet {
-	return nil
+	return hrc.MatchRules
 }
 
 func (hrc *HashRoutedChallengeSettings) RoutingKeys() []string {
-	return nil
+	return hrc.RoutingKeyDemographics
 }
 
 func (hrc *HashRoutedChallengeSettings) HashFunc() hashing.HashFunc {
-	return nil
+	return hrc.HashFn
 }
 
 func (hrc *HashRoutedChallengeSettings) RequestCredentialType() string {
-	return ""
+	return hrc.RequestCredentials
 }
 
 func (hrc *HashRoutedChallengeSettings) AuthenticationStyle() string {
-	return ""
+	return hrc.NetAuthenticationStyle
 }
 
 func (hrc *HashRoutedChallengeSettings) SaltStrategy() string {
-	return ""
+	return hrc.RoutingSaltStrategy
 }
 
 func (hrc *HashRoutedChallengeSettings) AsymmetricEncryptionType() string {
-	return ""
+	return hrc.AsymEncryptionType
 }
 
 func (hrc *HashRoutedChallengeSettings) SymmetricEncryptionType() string {
-	return ""
+	return hrc.SymEncryptionType
 }
