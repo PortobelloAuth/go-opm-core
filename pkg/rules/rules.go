@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/PortobelloAuth/go-opm-core/pkg/demographicaltfilter"
 	"github.com/PortobelloAuth/go-opm-core/pkg/demographicalts"
 	"github.com/PortobelloAuth/go-opm-core/pkg/normalization"
 )
@@ -27,6 +28,9 @@ type Rule struct {
 	Components []RuleDemographic
 	// A Rule may contain a RuleSet or Components, not both
 	Set *RuleSet
+	// A Filter constrains possible matches (demographic alternatives) for the Rule.
+	// Filters are combined as a Rule is flattened.
+	Filter demographicaltfilter.DemographicAltFilter
 }
 
 // A FlattenedRule tracks the normalizations and set of demographic alternatives that
@@ -37,6 +41,7 @@ type FlattenedRule struct {
 	Label        string
 	Components   []RuleDemographic
 	IsConstraint bool
+	Filter       demographicaltfilter.DemographicAltFilter
 }
 
 type FlattenedRuleSet []FlattenedRule
@@ -138,6 +143,7 @@ func (rs *RuleSet) Flatten() (FlattenedRuleSet, error) {
 				Label:        fmt.Sprintf("%s>%s", label, cfr.Label),
 				Components:   append(layerComponents, cfr.Components...),
 				IsConstraint: rc.IsConstraint || cfr.IsConstraint,
+				Filter:       demographicaltfilter.And(cfr.Filter, r.Filter),
 			})
 		}
 		if len(child) == 0 {
@@ -146,6 +152,7 @@ func (rs *RuleSet) Flatten() (FlattenedRuleSet, error) {
 				Label:        fmt.Sprintf("%s", label),
 				Components:   layerComponents,
 				IsConstraint: rc.IsConstraint,
+				Filter:       r.Filter,
 			})
 		}
 	}
