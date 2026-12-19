@@ -205,6 +205,7 @@ func (m *Matcher) HashStages(raw *match.Demographics, stageNames []string) (*mat
 							Value:        a.Text,
 							BlockingAlt:  a.Score == math.MaxInt16,
 							IsConstraint: flatrule.IsConstraint,
+							Alts:         []demographicalts.DemographicAlternative{a},
 						}) {
 							return
 						}
@@ -227,6 +228,7 @@ func (m *Matcher) HashStages(raw *match.Demographics, stageNames []string) (*mat
 								Value:        fmt.Sprintf("%s|%s", p.Value, a.Text),
 								BlockingAlt:  p.BlockingAlt || a.Score == math.MaxInt16,
 								IsConstraint: flatrule.IsConstraint,
+								Alts:         append(p.Alts, a),
 							}) {
 								return
 							}

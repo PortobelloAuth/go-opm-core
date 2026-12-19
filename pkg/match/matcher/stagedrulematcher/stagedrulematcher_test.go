@@ -2,9 +2,11 @@ package stagedrulematcher_test
 
 import (
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 
+	"github.com/PortobelloAuth/go-opm-core/pkg/demographicaltfilter"
 	"github.com/PortobelloAuth/go-opm-core/pkg/demographicalts"
 	"github.com/PortobelloAuth/go-opm-core/pkg/demographicalts/dameraulevenshtein"
 	dateofbirthalts "github.com/PortobelloAuth/go-opm-core/pkg/demographicalts/dateofbirthalts"
@@ -1279,6 +1281,165 @@ func TestMatchWithMatchLabels(t *testing.T) {
 
 		if result.Matched {
 			t.Errorf("Expected Levenshtein distance 2 NOT to match, but got Matched=%t. Result: %+v", result.Matched, result)
+		}
+	})
+}
+
+func TestMatchWithDemographicAltFilter(t *testing.T) {
+	lower, _ := normalization.New("lowercase")
+	noop, _ := hashing.New("Noop")
+
+	customAlts := func(v string, key string, limit int) []demographicalts.DemographicAlternative {
+		if v == "john" {
+			return []demographicalts.DemographicAlternative{
+				{Label: key, Text: "john_fuzzy", Score: 5},
+			}
+		}
+		return []demographicalts.DemographicAlternative{
+			{Label: key, Text: v, Score: 0},
+		}
+	}
+
+	mr, _ := matchingrules.New([]matchingrules.Stage{
+		{
+			Name: "stage1",
+			Rules: rules.RuleSet{
+				Normalizations: &normalization.NormalizationSequence{Seq: []normalization.Normalization{lower}},
+				Rules: []rules.Rule{
+					{
+						Label: "rule1",
+						Components: []rules.RuleDemographic{
+							{Label: "given", Keys: []string{"given"}, Alternatives: customAlts},
+						},
+						Filter: demographicaltfilter.MaxFuzzy(0),
+					},
+				},
+			},
+			Requires: []string{},
+		},
+	})
+
+	matcher, _ := stagedrulematcher.New(mr, false, noop.HashFunc, []byte{}, plaintextmatcher.PlaintextHashToString)
+
+	t.Run("filter excludes fuzzy match", func(t *testing.T) {
+		// Calc has 'john' which produces 'john_fuzzy' (score 5)
+		// Comp has 'john_fuzzy' which produces 'john_fuzzy' (score 0)
+		// MaxFuzzy(0) should exclude this match.
+
+		raw := &match.Demographics{Raw: map[string]string{"given": "john"}}
+		hashed, _, _ := matcher.HashDemographics(raw)
+
+		rawComp := &match.Demographics{Raw: map[string]string{"given": "john_fuzzy"}}
+		hashedComp, _, _ := matcher.HashDemographics(rawComp)
+
+		result, err := matcher.Match(hashed, hashedComp)
+		if err != nil {
+			t.Fatalf("Unexpected error: %v", err)
+		}
+
+		if result.Matched {
+			t.Errorf("Expected Matched=false due to filter, but got Matched=%t\n calc: %#v\n comp: %#v", result.Matched, hashed.Hashes, hashedComp.Hashes)
+		}
+	})
+
+	t.Run("filter allows exact match", func(t *testing.T) {
+		// Calc has 'jane' which produces 'jane' (score 0)
+		// Comp has 'jane' which produces 'jane' (score 0)
+		// MaxFuzzy(0) should allow this match.
+
+		raw := &match.Demographics{Raw: map[string]string{"given": "jane"}}
+		hashed, _, _ := matcher.HashDemographics(raw)
+
+		rawComp := &match.Demographics{Raw: map[string]string{"given": "jane"}}
+		hashedComp, _, _ := matcher.HashDemographics(rawComp)
+
+		result, err := matcher.Match(hashed, hashedComp)
+		if err != nil {
+			t.Fatalf("Unexpected error: %v", err)
+		}
+
+		if !result.Matched {
+			t.Errorf("Expected Matched=true, but got Matched=%t", result.Matched)
+		}
+	})
+}
+
+func TestHashDemographicsWithDemographicAltFilter(t *testing.T) {
+	lower, _ := normalization.New("lowercase")
+	noop, _ := hashing.New("Noop")
+
+	customAlts := func(v string, key string, limit int) []demographicalts.DemographicAlternative {
+		return []demographicalts.DemographicAlternative{
+			{Label: key, Text: v, Score: 0},
+			{Label: key, Text: v + "_fuzzy", Score: 5},
+		}
+	}
+
+	filteredmr, _ := matchingrules.New([]matchingrules.Stage{
+		{
+			Name: "stage1",
+			Rules: rules.RuleSet{
+				Normalizations: &normalization.NormalizationSequence{Seq: []normalization.Normalization{lower}},
+				Rules: []rules.Rule{
+					{
+						Label: "rule1",
+						Components: []rules.RuleDemographic{
+							{Label: "given", Keys: []string{"given"}, Alternatives: customAlts},
+						},
+						Filter: demographicaltfilter.MaxFuzzy(0),
+					},
+				},
+			},
+			Requires: []string{},
+		},
+	})
+
+	filteredmatcher, _ := stagedrulematcher.New(filteredmr, false, noop.HashFunc, []byte{}, plaintextmatcher.PlaintextHashToString)
+
+	unfilteredmr, _ := matchingrules.New([]matchingrules.Stage{
+		{
+			Name: "stage1",
+			Rules: rules.RuleSet{
+				Normalizations: &normalization.NormalizationSequence{Seq: []normalization.Normalization{lower}},
+				Rules: []rules.Rule{
+					{
+						Label: "rule1",
+						Components: []rules.RuleDemographic{
+							{Label: "given", Keys: []string{"given"}, Alternatives: customAlts},
+						},
+					},
+				},
+			},
+			Requires: []string{},
+		},
+	})
+
+	unfilteredmatcher, _ := stagedrulematcher.New(unfilteredmr, false, noop.HashFunc, []byte{}, plaintextmatcher.PlaintextHashToString)
+
+	t.Run("filter excludes fuzzy alternative", func(t *testing.T) {
+		// The unfiltered hashes have both 'john' (score 0) and 'john_fuzzy' (score 5)
+		// The filtered hashes have only 'john' (score 0)
+
+		raw := &match.Demographics{
+			Raw: map[string]string{"given": "john"},
+		}
+
+		unfilteredhashed, _, _ := unfilteredmatcher.HashDemographics(raw)
+		unfiltered := unfilteredhashed.Hashes["rule1%given"]
+
+		filteredhashed, _, _ := filteredmatcher.HashDemographics(raw)
+		filtered := filteredhashed.Hashes["rule1%given"]
+
+		if !(slices.Contains(unfiltered, "john") && slices.Contains(unfiltered, "john_fuzzy")) {
+			t.Errorf("unfiltered hashes do not contain expected values: %#v", unfiltered)
+		}
+
+		if !slices.Contains(filtered, "john") {
+			t.Errorf("filtered hashes does not contain expected value: %#v", filtered)
+		}
+
+		if slices.Contains(filtered, "john_fuzzy") {
+			t.Errorf("filtered hashes contains unexpected value that should be filtered: %#v", filtered)
 		}
 	})
 }
