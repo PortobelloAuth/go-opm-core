@@ -53,3 +53,12 @@ Connect ID Token's `"address"` field. This aligns well with the
 method. However, there are likely serveral use cases where it is advantageous to
 work with parsed address data. It has not yet been determined how we want to
 handle these cases.
+
+### Street line with demographics context
+
+When the `address` normalization is used through `normalization.New("address")`
+and given a context (`ContextualNormalization.WithContext`), a bare street line
+such as `915 2nd Street N` is normalized using the city, state and ZIP read from
+the context under the keys `city`, `state` and `zip`, and the normalized street
+line is returned. Input that already carries a city, state or ZIP is normalized
+whole and the context is not consulted.

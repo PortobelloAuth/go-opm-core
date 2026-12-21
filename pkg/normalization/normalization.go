@@ -49,7 +49,13 @@ func init() {
 		K string
 		N func(specifier string) (Normalization, error)
 	}{
-		{"address", func(specifier string) (Normalization, error) { return address.New(specifier) }},
+		{"address", func(specifier string) (Normalization, error) {
+			a, err := address.New(specifier)
+			if err != nil {
+				return nil, err
+			}
+			return &contextualAddress{a}, nil
+		}},
 		{"dateofbirth", func(specifier string) (Normalization, error) { return dateofbirth.New(specifier) }},
 		{"digits", func(specifier string) (Normalization, error) { return digits.New(specifier) }},
 		{"fold", func(specifier string) (Normalization, error) { return fold.New(specifier) }},

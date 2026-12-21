@@ -1,5 +1,7 @@
 package addresstypes
 
+import "strings"
+
 type Address struct {
 	BusinessName string // firm / business line (optional)
 
@@ -55,4 +57,19 @@ type AddressNormalization interface {
 	Apply(input string) (string, error)
 	ApplyAddress(input *Address) (*Address, error)
 	ParseAddress(input string) (*Address, error)
+}
+
+// StreetLine joins the street line elements with single spaces, omitting
+// empty ones.
+func (a *Address) StreetLine() string {
+	parts := make([]string, 0, 8)
+	for _, p := range []string{
+		a.PrimaryNumber, a.Predirectional, a.StreetName, a.StreetSuffix,
+		a.Postdirectional, a.SecondaryDesignator, a.SecondaryNumber, a.Detail,
+	} {
+		if p != "" {
+			parts = append(parts, p)
+		}
+	}
+	return strings.Join(parts, " ")
 }
