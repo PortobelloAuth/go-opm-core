@@ -16,7 +16,7 @@ func TestAddressWithContext(t *testing.T) {
 		t.Fatal("address normalization is not contextual")
 	}
 	ctx := func(k string) (string, bool) {
-		v, ok := map[string]string{"city": "St Cloud", "state": "MN", "zip": "56301"}[k]
+		v, ok := map[string]string{"city": "St Cloud", "region": "MN", "postal": "56301"}[k]
 		return v, ok
 	}
 	cases := []struct{ name, input, want string }{

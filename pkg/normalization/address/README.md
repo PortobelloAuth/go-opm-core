@@ -58,7 +58,7 @@ handle these cases.
 
 When the `address` normalization is used through `normalization.New("address")`
 and given a context (`ContextualNormalization.WithContext`), a bare street line
-such as `915 2nd Street N` is normalized using the city, state and ZIP read from
-the context under the keys `city`, `state` and `zip`, and the normalized street
-line is returned. Input that already carries a city, state or ZIP is normalized
+such as `915 2nd Street N` is normalized using the city, region and postal code read from
+the context under the keys `city`, `region` and `postal`, and the normalized street
+line is returned. Input that already carries a city, region or postal code is normalized
 whole and the context is not consulted.
