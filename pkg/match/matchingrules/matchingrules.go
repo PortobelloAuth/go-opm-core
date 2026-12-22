@@ -2,6 +2,7 @@ package matchingrules
 
 import (
 	"fmt"
+	"reflect"
 	"slices"
 
 	"github.com/poetic-systems/poem-core/pkg/normalization"
@@ -81,9 +82,18 @@ func New(stages []Stage, opts ...MatchingRulesOption) (*MatchingRules, error) {
 		}
 	}
 
-	// 3. Flatten all rules and group them by stage
-	seenrules := make(map[string]bool)
+	// 3. Flatten all rules and group them by stage.
+	//
+	// Label uniqueness is enforced per stage: within one stage a label
+	// identifies a single hashed field, so two rules sharing a label there
+	// would make that stage's hash keys ambiguous. Across stages the same
+	// label is legitimate — §V.B stacks the generational-suffix check on
+	// Category 1 and the Category 2 individual stage — but only when both
+	// stages normalize it identically: the wire carries one hash per label,
+	// so divergent sequences would silently disagree about what that hash
+	// means.
 	allFlattened := FlattenedMatchingRuleSet{}
+	labelSeqs := make(map[string]*normalization.NormalizationSequence)
 	for _, s := range mr.stages {
 		mergedseq := make([]normalization.Normalization, 0)
 		if mr.normalizations != nil && len(mr.normalizations.Seq) > 0 {
@@ -99,12 +109,16 @@ func New(stages []Stage, opts ...MatchingRulesOption) (*MatchingRules, error) {
 		}
 
 		stageRules := FlattenedMatchingRuleSet{}
+		seenrules := make(map[string]bool)
 		for _, flatrule := range flatStgRules {
-			_, duplicate := seenrules[flatrule.Label]
-			if duplicate {
-				return nil, fmt.Errorf("multiple rules labeled %q detected", flatrule.Label)
+			if seenrules[flatrule.Label] {
+				return nil, fmt.Errorf("multiple rules labeled %q detected in stage %q", flatrule.Label, s.Name)
 			}
 			seenrules[flatrule.Label] = true
+			if prev, ok := labelSeqs[flatrule.Label]; ok && !reflect.DeepEqual(prev, s.Rules.Normalizations) {
+				return nil, fmt.Errorf("label %q appears in multiple stages with different normalization sequences", flatrule.Label)
+			}
+			labelSeqs[flatrule.Label] = s.Rules.Normalizations
 			fr := FlattenedMatchingRule{
 				Rule:  flatrule,
 				Stage: s.Name,
