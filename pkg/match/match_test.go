@@ -5,14 +5,14 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/PortobelloAuth/go-opm-core/pkg/demographicalts"
-	_ "github.com/PortobelloAuth/go-opm-core/pkg/demographicalts/diacriticalts"
-	"github.com/PortobelloAuth/go-opm-core/pkg/match"
-	"github.com/PortobelloAuth/go-opm-core/pkg/match/matcher/plaintextmatcher"
-	"github.com/PortobelloAuth/go-opm-core/pkg/match/matcher/stagedrulematcher"
-	"github.com/PortobelloAuth/go-opm-core/pkg/match/matchingrules"
-	"github.com/PortobelloAuth/go-opm-core/pkg/normalization"
-	"github.com/PortobelloAuth/go-opm-core/pkg/rules"
+	"github.com/poetic-systems/poem-core/pkg/demographicalts"
+	_ "github.com/poetic-systems/poem-core/pkg/demographicalts/diacriticalts"
+	"github.com/poetic-systems/poem-core/pkg/match"
+	"github.com/poetic-systems/poem-core/pkg/match/matcher/plaintextmatcher"
+	"github.com/poetic-systems/poem-core/pkg/match/matcher/stagedrulematcher"
+	"github.com/poetic-systems/poem-core/pkg/match/matchingrules"
+	"github.com/poetic-systems/poem-core/pkg/normalization"
+	"github.com/poetic-systems/poem-core/pkg/rules"
 )
 
 func TestMatch(t *testing.T) {

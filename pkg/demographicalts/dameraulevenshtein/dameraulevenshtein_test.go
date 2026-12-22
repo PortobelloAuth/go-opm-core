@@ -6,7 +6,7 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"github.com/PortobelloAuth/go-opm-core/pkg/demographicalts"
+	"github.com/poetic-systems/poem-core/pkg/demographicalts"
 )
 
 func TestSmithDistance1Edits(t *testing.T) {

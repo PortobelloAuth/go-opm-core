@@ -4,7 +4,7 @@ Address normalization is complicated. Addressing rules vary significantly based
 on the locality in which the address exists and the use case for which the
 address is being normalized. Address normalization currently defaults to our
 `projectusat` package. This employs
-[go-projectusat](https://github.com/PortobelloAuth/go-projectusat), an address
+[go-projectusat](https://github.com/poetic-systems/go-projectusat), an address
 parsing and normalization library that implements the
 [Project US@ standard](https://asapnet.org/wp-content/uploads/2022/03/Project_US_FINAL_Technical_Specification_Version_1.0.pdf)
 (which is an extension of the USPS publication 28 standard) directly in Go.
@@ -25,7 +25,7 @@ with `normalization.Register()` before `normalization.New()` is first called.
 ```go
 import (
   ".../example"
-  "github.com/PortobelloAuth/go-opm-core/pkg/normalization"
+  "github.com/poetic-systems/poem-core/pkg/normalization"
 )
 
 func init() {

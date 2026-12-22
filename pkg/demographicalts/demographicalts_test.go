@@ -3,7 +3,7 @@ package demographicalts_test
 import (
 	"testing"
 
-	"github.com/PortobelloAuth/go-opm-core/pkg/demographicalts"
+	"github.com/poetic-systems/poem-core/pkg/demographicalts"
 )
 
 func TestIdentityDemographicAlternativesFn(t *testing.T) {

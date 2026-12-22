@@ -1,7 +1,7 @@
 package demographicaltfilter
 
 import (
-	"github.com/PortobelloAuth/go-opm-core/pkg/demographicalts"
+	"github.com/poetic-systems/poem-core/pkg/demographicalts"
 )
 
 type RuleValuePartial struct {

@@ -3,7 +3,7 @@ package uppercase_test
 import (
 	"testing"
 
-	"github.com/PortobelloAuth/go-opm-core/pkg/normalization/uppercase"
+	"github.com/poetic-systems/poem-core/pkg/normalization/uppercase"
 )
 
 func TestUppercaseApply(t *testing.T) {

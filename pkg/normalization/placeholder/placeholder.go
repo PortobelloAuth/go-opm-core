@@ -4,7 +4,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/PortobelloAuth/go-opm-core/pkg/normalization"
+	"github.com/poetic-systems/poem-core/pkg/normalization"
 	"golang.org/x/text/runes"
 )
 

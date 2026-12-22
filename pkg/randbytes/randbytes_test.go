@@ -4,7 +4,7 @@ import (
 	"encoding/binary"
 	"testing"
 
-	"github.com/PortobelloAuth/go-opm-core/pkg/randbytes"
+	"github.com/poetic-systems/poem-core/pkg/randbytes"
 )
 
 func TestRandomBytes(t *testing.T) {

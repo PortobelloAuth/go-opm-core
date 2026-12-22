@@ -4,10 +4,10 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/PortobelloAuth/go-opm-core/pkg/match/matchingrules"
-	"github.com/PortobelloAuth/go-opm-core/pkg/network_settings"
-	"github.com/PortobelloAuth/go-opm-core/pkg/network_settings/hashrouted"
-	"github.com/PortobelloAuth/go-opm-core/pkg/network_settings/hashrouted/hashroutedchallenge"
+	"github.com/poetic-systems/poem-core/pkg/match/matchingrules"
+	"github.com/poetic-systems/poem-core/pkg/network_settings"
+	"github.com/poetic-systems/poem-core/pkg/network_settings/hashrouted"
+	"github.com/poetic-systems/poem-core/pkg/network_settings/hashrouted/hashroutedchallenge"
 )
 
 func TestNewHashRoutedChallenge(t *testing.T) {

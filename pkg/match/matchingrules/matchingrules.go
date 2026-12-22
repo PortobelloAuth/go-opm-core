@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/PortobelloAuth/go-opm-core/pkg/normalization"
-	"github.com/PortobelloAuth/go-opm-core/pkg/rules"
+	"github.com/poetic-systems/poem-core/pkg/normalization"
+	"github.com/poetic-systems/poem-core/pkg/rules"
 )
 
 type Stage struct {

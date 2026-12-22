@@ -3,7 +3,7 @@ package digits_test
 import (
 	"testing"
 
-	"github.com/PortobelloAuth/go-opm-core/pkg/normalization/digits"
+	"github.com/poetic-systems/poem-core/pkg/normalization/digits"
 )
 
 func TestDigitsApply(t *testing.T) {

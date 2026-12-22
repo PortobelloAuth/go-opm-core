@@ -5,9 +5,9 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/PortobelloAuth/go-opm-core/pkg/network_settings"
-	"github.com/PortobelloAuth/go-opm-core/pkg/network_settings/hashrouted"
-	_ "github.com/PortobelloAuth/go-opm-core/pkg/network_settings/hashrouted/hashroutedchallenge"
+	"github.com/poetic-systems/poem-core/pkg/network_settings"
+	"github.com/poetic-systems/poem-core/pkg/network_settings/hashrouted"
+	_ "github.com/poetic-systems/poem-core/pkg/network_settings/hashrouted/hashroutedchallenge"
 )
 
 func TestNewNetworkSettings(t *testing.T) {

@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/PortobelloAuth/go-opm-core/pkg/hashing/sha2"
+	"github.com/poetic-systems/poem-core/pkg/hashing/sha2"
 )
 
 func TestSHA2_256HashFn(t *testing.T) {

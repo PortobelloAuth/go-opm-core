@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/PortobelloAuth/go-opm-core/pkg/hashing/noop"
+	"github.com/poetic-systems/poem-core/pkg/hashing/noop"
 )
 
 func TestNoopHashFn(t *testing.T) {

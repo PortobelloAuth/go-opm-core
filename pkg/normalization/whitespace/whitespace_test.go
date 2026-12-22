@@ -3,7 +3,7 @@ package whitespace_test
 import (
 	"testing"
 
-	"github.com/PortobelloAuth/go-opm-core/pkg/normalization/whitespace"
+	"github.com/poetic-systems/poem-core/pkg/normalization/whitespace"
 )
 
 func TestWhitespaceApply(t *testing.T) {

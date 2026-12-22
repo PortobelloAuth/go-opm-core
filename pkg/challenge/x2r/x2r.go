@@ -7,8 +7,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/PortobelloAuth/go-opm-core/pkg/hashing"
-	"github.com/PortobelloAuth/go-opm-core/pkg/randbytes"
+	"github.com/poetic-systems/poem-core/pkg/hashing"
+	"github.com/poetic-systems/poem-core/pkg/randbytes"
 )
 
 // "Times 2 with Random bits"

@@ -3,8 +3,8 @@ package demographicaltfilter_test
 import (
 	"testing"
 
-	"github.com/PortobelloAuth/go-opm-core/pkg/demographicaltfilter"
-	"github.com/PortobelloAuth/go-opm-core/pkg/demographicalts"
+	"github.com/poetic-systems/poem-core/pkg/demographicaltfilter"
+	"github.com/poetic-systems/poem-core/pkg/demographicalts"
 )
 
 func TestAnd(t *testing.T) {

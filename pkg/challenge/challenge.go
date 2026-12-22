@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/PortobelloAuth/go-opm-core/pkg/challenge/x2r"
+	"github.com/poetic-systems/poem-core/pkg/challenge/x2r"
 )
 
 type ChallengeConstructor func(specifier string) (Challenge, error)

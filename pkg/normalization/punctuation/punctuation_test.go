@@ -3,7 +3,7 @@ package punctuation_test
 import (
 	"testing"
 
-	"github.com/PortobelloAuth/go-opm-core/pkg/normalization/punctuation"
+	"github.com/poetic-systems/poem-core/pkg/normalization/punctuation"
 )
 
 func TestPuntuationApply(t *testing.T) {

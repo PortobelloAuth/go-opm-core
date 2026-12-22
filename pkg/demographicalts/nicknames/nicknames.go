@@ -6,8 +6,8 @@ import (
 
 	"github.com/poetic-systems/nicknames"
 
-	"github.com/PortobelloAuth/go-opm-core/pkg/demographicalts"
-	"github.com/PortobelloAuth/go-opm-core/pkg/normalization/fold"
+	"github.com/poetic-systems/poem-core/pkg/demographicalts"
+	"github.com/poetic-systems/poem-core/pkg/normalization/fold"
 )
 
 var folder *fold.Fold

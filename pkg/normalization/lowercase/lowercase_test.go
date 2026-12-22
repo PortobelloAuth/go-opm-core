@@ -3,7 +3,7 @@ package lowercase_test
 import (
 	"testing"
 
-	"github.com/PortobelloAuth/go-opm-core/pkg/normalization/lowercase"
+	"github.com/poetic-systems/poem-core/pkg/normalization/lowercase"
 )
 
 func TestLowercaseApply(t *testing.T) {
