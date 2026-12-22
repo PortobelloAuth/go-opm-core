@@ -3,10 +3,10 @@ package projectusat
 import (
 	"fmt"
 
-	"github.com/PortobelloAuth/go-opm-core/pkg/normalization/address/addresstypes"
-	goprojectusat "github.com/PortobelloAuth/go-projectusat"
-	"github.com/PortobelloAuth/go-projectusat/pkg/address"
-	"github.com/PortobelloAuth/go-projectusat/pkg/diacritics"
+	"github.com/poetic-systems/poem-core/pkg/normalization/address/addresstypes"
+	goprojectusat "github.com/poetic-systems/go-projectusat"
+	"github.com/poetic-systems/go-projectusat/pkg/address"
+	"github.com/poetic-systems/go-projectusat/pkg/diacritics"
 )
 
 type ProjectUSAt struct {

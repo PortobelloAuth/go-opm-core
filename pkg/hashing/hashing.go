@@ -4,12 +4,12 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/PortobelloAuth/go-opm-core/pkg/hashing/argon2id"
-	"github.com/PortobelloAuth/go-opm-core/pkg/hashing/blake3"
-	"github.com/PortobelloAuth/go-opm-core/pkg/hashing/noop"
-	"github.com/PortobelloAuth/go-opm-core/pkg/hashing/pbkdf2"
-	"github.com/PortobelloAuth/go-opm-core/pkg/hashing/sha2"
-	"github.com/PortobelloAuth/go-opm-core/pkg/hashing/sha3"
+	"github.com/poetic-systems/poem-core/pkg/hashing/argon2id"
+	"github.com/poetic-systems/poem-core/pkg/hashing/blake3"
+	"github.com/poetic-systems/poem-core/pkg/hashing/noop"
+	"github.com/poetic-systems/poem-core/pkg/hashing/pbkdf2"
+	"github.com/poetic-systems/poem-core/pkg/hashing/sha2"
+	"github.com/poetic-systems/poem-core/pkg/hashing/sha3"
 )
 
 type HashingConstructor func(specifier string) (Hash, error)

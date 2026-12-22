@@ -3,7 +3,7 @@ package transliterate_test
 import (
 	"testing"
 
-	"github.com/PortobelloAuth/go-opm-core/pkg/normalization/transliterate"
+	"github.com/poetic-systems/poem-core/pkg/normalization/transliterate"
 )
 
 func TestPuntuationApply(t *testing.T) {

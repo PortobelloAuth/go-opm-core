@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/PortobelloAuth/go-opm-core/pkg/demographicalts"
+	"github.com/poetic-systems/poem-core/pkg/demographicalts"
 )
 
 // editAlphabet is the insertion and substitution alphabet: lowercase a-z,

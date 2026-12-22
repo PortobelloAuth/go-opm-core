@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/PortobelloAuth/go-opm-core/pkg/challenge/x2r"
+	"github.com/poetic-systems/poem-core/pkg/challenge/x2r"
 )
 
 func TestX2R(t *testing.T) {

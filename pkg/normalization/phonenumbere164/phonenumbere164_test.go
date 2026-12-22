@@ -3,7 +3,7 @@ package phonenumbere164_test
 import (
 	"testing"
 
-	"github.com/PortobelloAuth/go-opm-core/pkg/normalization/phonenumbere164"
+	"github.com/poetic-systems/poem-core/pkg/normalization/phonenumbere164"
 )
 
 func TestE164Apply(t *testing.T) {

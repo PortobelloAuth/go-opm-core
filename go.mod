@@ -1,10 +1,10 @@
-module github.com/PortobelloAuth/go-opm-core
+module github.com/poetic-systems/poem-core
 
 go 1.26.0
 
 require (
-	github.com/PortobelloAuth/go-projectusat v0.1.0-alpha.4
 	github.com/anyascii/go v0.3.3
+	github.com/poetic-systems/go-projectusat v0.1.0-alpha.6
 	github.com/poetic-systems/nicknames v0.1.0-alpha.0
 	github.com/vividvilla/metaphone v0.0.0-20170118201335-4634a9b0ec26
 	golang.org/x/crypto v0.59.0
@@ -20,7 +20,7 @@ require (
 	github.com/klauspost/cpuid/v2 v2.0.9 // indirect
 	github.com/nyaruka/phonenumbers v1.8.1
 	github.com/poetic-systems/addresstables v0.1.0-alpha.0 // indirect
-	github.com/poetic-systems/zipcity v0.1.0-alpha.3 // indirect
+	github.com/poetic-systems/zipcity v0.1.0-alpha.4 // indirect
 	golang.org/x/sys v0.50.0 // indirect
 	golang.org/x/text v0.44.0
 )

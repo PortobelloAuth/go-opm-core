@@ -6,11 +6,11 @@ import (
 	"math"
 	"slices"
 
-	"github.com/PortobelloAuth/go-opm-core/pkg/demographicalts"
-	"github.com/PortobelloAuth/go-opm-core/pkg/hashing"
-	"github.com/PortobelloAuth/go-opm-core/pkg/match"
-	"github.com/PortobelloAuth/go-opm-core/pkg/match/matchingrules"
-	"github.com/PortobelloAuth/go-opm-core/pkg/normalization"
+	"github.com/poetic-systems/poem-core/pkg/demographicalts"
+	"github.com/poetic-systems/poem-core/pkg/hashing"
+	"github.com/poetic-systems/poem-core/pkg/match"
+	"github.com/poetic-systems/poem-core/pkg/match/matchingrules"
+	"github.com/poetic-systems/poem-core/pkg/normalization"
 )
 
 // Matcher is a match.Matcher with the various fields that used to be in HashedDemographics

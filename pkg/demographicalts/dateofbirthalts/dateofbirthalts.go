@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/PortobelloAuth/go-opm-core/pkg/demographicalts"
-	"github.com/PortobelloAuth/go-opm-core/pkg/normalization/dateofbirth"
+	"github.com/poetic-systems/poem-core/pkg/demographicalts"
+	"github.com/poetic-systems/poem-core/pkg/normalization/dateofbirth"
 )
 
 func init() {

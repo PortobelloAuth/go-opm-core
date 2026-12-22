@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/PortobelloAuth/go-opm-core/pkg/hashing"
+	"github.com/poetic-systems/poem-core/pkg/hashing"
 )
 
 func TestBlake3HashFn(t *testing.T) {

@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/PortobelloAuth/go-opm-core/pkg/demographicalts"
-	"github.com/PortobelloAuth/go-opm-core/pkg/normalization"
+	"github.com/poetic-systems/poem-core/pkg/demographicalts"
+	"github.com/poetic-systems/poem-core/pkg/normalization"
 )
 
 type RuleDemographic struct {

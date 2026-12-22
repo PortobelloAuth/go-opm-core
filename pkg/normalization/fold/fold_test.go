@@ -3,7 +3,7 @@ package fold_test
 import (
 	"testing"
 
-	"github.com/PortobelloAuth/go-opm-core/pkg/normalization/fold"
+	"github.com/poetic-systems/poem-core/pkg/normalization/fold"
 )
 
 func TestFoldApply(t *testing.T) {
