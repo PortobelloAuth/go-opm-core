@@ -3,9 +3,9 @@ package institutionaladdress_test
 import (
 	"testing"
 
+	ia "github.com/poetic-systems/institutionaladdress"
 	"github.com/poetic-systems/poem-core/pkg/normalization/placeholder"
 	"github.com/poetic-systems/poem-core/pkg/normalization/placeholder/institutionaladdress"
-	ia "github.com/poetic-systems/institutionaladdress"
 )
 
 func TestInstitutionalAddressPlaceholder(t *testing.T) {

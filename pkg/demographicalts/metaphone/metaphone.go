@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"math"
 
-	"github.com/poetic-systems/poem-core/pkg/demographicalts"
 	anyascii "github.com/anyascii/go"
+	"github.com/poetic-systems/poem-core/pkg/demographicalts"
 	"github.com/vividvilla/metaphone"
 )
 

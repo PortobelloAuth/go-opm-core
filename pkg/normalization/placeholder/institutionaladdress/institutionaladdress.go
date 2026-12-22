@@ -7,9 +7,9 @@
 package institutionaladdress
 
 import (
+	"github.com/poetic-systems/institutionaladdress"
 	"github.com/poetic-systems/poem-core/pkg/normalization"
 	"github.com/poetic-systems/poem-core/pkg/normalization/placeholder"
-	"github.com/poetic-systems/institutionaladdress"
 )
 
 // Check matches a street line that is a known institutional address. The

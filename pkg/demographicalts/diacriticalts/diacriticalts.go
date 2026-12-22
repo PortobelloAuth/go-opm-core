@@ -3,10 +3,10 @@ package diacriticalts
 import (
 	"fmt"
 
+	anyascii "github.com/anyascii/go"
+	goprojectusat "github.com/poetic-systems/go-projectusat/pkg/diacritics"
 	"github.com/poetic-systems/poem-core/pkg/demographicalts"
 	"github.com/poetic-systems/poem-core/pkg/normalization/fold"
-	goprojectusat "github.com/poetic-systems/go-projectusat/pkg/diacritics"
-	anyascii "github.com/anyascii/go"
 )
 
 var folder *fold.Fold
