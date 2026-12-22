@@ -4,7 +4,7 @@ go 1.26.0
 
 require (
 	github.com/anyascii/go v0.3.3
-	github.com/poetic-systems/go-projectusat v0.1.0-alpha.6
+	github.com/poetic-systems/go-projectusat v0.1.0-alpha.7
 	github.com/poetic-systems/institutionaladdress v0.0.0-20261217014038-8658069701d7
 	github.com/poetic-systems/nicknames v0.1.0-alpha.0
 	github.com/vividvilla/metaphone v0.0.0-20170118201335-4634a9b0ec26
