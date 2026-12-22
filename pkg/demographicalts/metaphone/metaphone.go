@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"math"
 
-	"github.com/PortobelloAuth/go-opm-core/pkg/demographicalts"
+	"github.com/poetic-systems/poem-core/pkg/demographicalts"
 	anyascii "github.com/anyascii/go"
 	"github.com/vividvilla/metaphone"
 )

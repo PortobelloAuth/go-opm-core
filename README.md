@@ -71,7 +71,7 @@ uppercase, remove whitespace, etc. Others, like
 [`projectusat`](./pkg/normalization/address/projectusat/) which implements the
 [Project US@ standard](https://asapnet.org/wp-content/uploads/2022/03/Project_US_FINAL_Technical_Specification_Version_1.0.pdf)
 standard using
-[`go-projectusat`](https://github.com/PortobelloAuth/go-projectusat), a Go
+[`go-projectusat`](https://github.com/poetic-systems/go-projectusat), a Go
 module that we developed for this purpose.
 
 ### Demographic Alternatives

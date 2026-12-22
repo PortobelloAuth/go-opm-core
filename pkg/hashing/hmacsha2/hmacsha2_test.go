@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/PortobelloAuth/go-opm-core/pkg/hashing/hmacsha2"
+	"github.com/poetic-systems/poem-core/pkg/hashing/hmacsha2"
 )
 
 func TestHMACSHA2HashFn(t *testing.T) {

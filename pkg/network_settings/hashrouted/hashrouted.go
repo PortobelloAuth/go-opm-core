@@ -1,8 +1,8 @@
 package hashrouted
 
 import (
-	"github.com/PortobelloAuth/go-opm-core/pkg/hashing"
-	"github.com/PortobelloAuth/go-opm-core/pkg/match/matchingrules"
+	"github.com/poetic-systems/poem-core/pkg/hashing"
+	"github.com/poetic-systems/poem-core/pkg/match/matchingrules"
 )
 
 type HashRoutedNetworkSettings interface {

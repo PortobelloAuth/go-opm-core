@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/PortobelloAuth/go-opm-core/pkg/demographicalts"
+	"github.com/poetic-systems/poem-core/pkg/demographicalts"
 )
 
 func TestDateOfBirthAltsFn(t *testing.T) {

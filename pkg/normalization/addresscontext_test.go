@@ -3,7 +3,7 @@ package normalization_test
 import (
 	"testing"
 
-	"github.com/PortobelloAuth/go-opm-core/pkg/normalization"
+	"github.com/poetic-systems/poem-core/pkg/normalization"
 )
 
 func TestAddressWithContext(t *testing.T) {

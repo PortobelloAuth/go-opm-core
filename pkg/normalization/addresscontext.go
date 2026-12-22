@@ -1,6 +1,6 @@
 package normalization
 
-import "github.com/PortobelloAuth/go-opm-core/pkg/normalization/address/addresstypes"
+import "github.com/poetic-systems/poem-core/pkg/normalization/address/addresstypes"
 
 // Demographics context keys read by the address normalization.
 const (

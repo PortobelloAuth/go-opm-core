@@ -4,10 +4,10 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/PortobelloAuth/go-opm-core/pkg/hashing"
-	"github.com/PortobelloAuth/go-opm-core/pkg/match/matchingrules"
-	"github.com/PortobelloAuth/go-opm-core/pkg/network_settings"
-	"github.com/PortobelloAuth/go-opm-core/pkg/network_settings/hashrouted"
+	"github.com/poetic-systems/poem-core/pkg/hashing"
+	"github.com/poetic-systems/poem-core/pkg/match/matchingrules"
+	"github.com/poetic-systems/poem-core/pkg/network_settings"
+	"github.com/poetic-systems/poem-core/pkg/network_settings/hashrouted"
 )
 
 // HashRoutedChallengeSettings must always satisfy the full hash-routed

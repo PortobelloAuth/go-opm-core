@@ -3,8 +3,8 @@ package institutionaladdress_test
 import (
 	"testing"
 
-	"github.com/PortobelloAuth/go-opm-core/pkg/normalization/placeholder"
-	"github.com/PortobelloAuth/go-opm-core/pkg/normalization/placeholder/institutionaladdress"
+	"github.com/poetic-systems/poem-core/pkg/normalization/placeholder"
+	"github.com/poetic-systems/poem-core/pkg/normalization/placeholder/institutionaladdress"
 	ia "github.com/poetic-systems/institutionaladdress"
 )
 

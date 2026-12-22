@@ -4,15 +4,15 @@ import (
 	"maps"
 	"testing"
 
-	goopmcore "github.com/PortobelloAuth/go-opm-core"
-	"github.com/PortobelloAuth/go-opm-core/internal/test/placeholdertestfixture"
-	"github.com/PortobelloAuth/go-opm-core/pkg/demographicalts"
-	_ "github.com/PortobelloAuth/go-opm-core/pkg/demographicalts/dameraulevenshtein"
-	_ "github.com/PortobelloAuth/go-opm-core/pkg/demographicalts/dateofbirthalts"
-	"github.com/PortobelloAuth/go-opm-core/pkg/match"
-	"github.com/PortobelloAuth/go-opm-core/pkg/match/matchingrules"
-	"github.com/PortobelloAuth/go-opm-core/pkg/normalization"
-	"github.com/PortobelloAuth/go-opm-core/pkg/rules"
+	goopmcore "github.com/poetic-systems/poem-core"
+	"github.com/poetic-systems/poem-core/internal/test/placeholdertestfixture"
+	"github.com/poetic-systems/poem-core/pkg/demographicalts"
+	_ "github.com/poetic-systems/poem-core/pkg/demographicalts/dameraulevenshtein"
+	_ "github.com/poetic-systems/poem-core/pkg/demographicalts/dateofbirthalts"
+	"github.com/poetic-systems/poem-core/pkg/match"
+	"github.com/poetic-systems/poem-core/pkg/match/matchingrules"
+	"github.com/poetic-systems/poem-core/pkg/normalization"
+	"github.com/poetic-systems/poem-core/pkg/rules"
 )
 
 func TestPlaintextMatch(t *testing.T) {

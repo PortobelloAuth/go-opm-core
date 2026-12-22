@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/PortobelloAuth/go-opm-core/pkg/hashing/pbkdf2"
+	"github.com/poetic-systems/poem-core/pkg/hashing/pbkdf2"
 )
 
 func TestPBKDF2HashFn(t *testing.T) {

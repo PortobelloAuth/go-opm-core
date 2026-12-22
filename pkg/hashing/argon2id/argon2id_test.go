@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/PortobelloAuth/go-opm-core/pkg/hashing/argon2id"
+	"github.com/poetic-systems/poem-core/pkg/hashing/argon2id"
 )
 
 func TestArgon2idHashFn(t *testing.T) {

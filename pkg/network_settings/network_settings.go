@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/PortobelloAuth/go-opm-core/pkg/match/matchingrules"
+	"github.com/poetic-systems/poem-core/pkg/match/matchingrules"
 )
 
 type NetworkSettingsConstructor func(specifier string) (NetworkSettings, error)

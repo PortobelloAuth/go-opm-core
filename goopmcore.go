@@ -3,9 +3,9 @@ package goopmcore
 import (
 	"fmt"
 
-	"github.com/PortobelloAuth/go-opm-core/pkg/match"
-	"github.com/PortobelloAuth/go-opm-core/pkg/match/matcher/plaintextmatcher"
-	"github.com/PortobelloAuth/go-opm-core/pkg/match/matchingrules"
+	"github.com/poetic-systems/poem-core/pkg/match"
+	"github.com/poetic-systems/poem-core/pkg/match/matcher/plaintextmatcher"
+	"github.com/poetic-systems/poem-core/pkg/match/matchingrules"
 )
 
 // PlaintextMatch is a non-privacy preserving matching function to be used when both sets of identifying information
