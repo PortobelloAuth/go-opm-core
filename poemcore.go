@@ -1,4 +1,4 @@
-package goopmcore
+package poemcore
 
 import (
 	"fmt"

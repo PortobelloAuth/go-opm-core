@@ -1,10 +1,10 @@
-package goopmcore_test
+package poemcore_test
 
 import (
 	"maps"
 	"testing"
 
-	goopmcore "github.com/poetic-systems/poem-core"
+	poemcore "github.com/poetic-systems/poem-core"
 	"github.com/poetic-systems/poem-core/internal/test/placeholdertestfixture"
 	"github.com/poetic-systems/poem-core/pkg/demographicalts"
 	_ "github.com/poetic-systems/poem-core/pkg/demographicalts/dameraulevenshtein"
@@ -51,7 +51,7 @@ func TestPlaintextMatch(t *testing.T) {
 		t.Fatalf("Unable to instantiate matching rules: %s", err)
 	}
 
-	result, err := goopmcore.PlaintextMatch(check, against_fail, mrules)
+	result, err := poemcore.PlaintextMatch(check, against_fail, mrules)
 	if err != nil {
 		t.Fatalf("Error checking mismatched demographics: %v", err)
 	}
@@ -64,7 +64,7 @@ func TestPlaintextMatch(t *testing.T) {
 		Raw: maps.Clone(check.Raw),
 	}
 
-	result, err = goopmcore.PlaintextMatch(check, against_succeed, mrules)
+	result, err = poemcore.PlaintextMatch(check, against_succeed, mrules)
 	if err != nil {
 		t.Fatalf("Error checking matching demographics: %v", err)
 	}
@@ -135,7 +135,7 @@ func TestPlaintextMatchWithPlaceholders(t *testing.T) {
 		t.Fatalf("Unable to instantiate matching rules: %s", err)
 	}
 
-	result, err := goopmcore.PlaintextMatch(check, against_fail, mrules)
+	result, err := poemcore.PlaintextMatch(check, against_fail, mrules)
 	if err != nil {
 		t.Fatalf("Error checking mismatched placeholder demographics: %v", err)
 	}
@@ -193,7 +193,7 @@ func TestDemographicAltMatchLabels(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			a := &match.Demographics{Raw: map[string]string{c.key: c.a, "phone": "5551234567"}}
 			b := &match.Demographics{Raw: map[string]string{c.key: c.b, "phone": "5551234567"}}
-			matched, err := goopmcore.PlaintextMatch(a, b, testcaseMatchingRules(t, c.key, c.alt))
+			matched, err := poemcore.PlaintextMatch(a, b, testcaseMatchingRules(t, c.key, c.alt))
 			if err != nil {
 				t.Fatal(err)
 			}
