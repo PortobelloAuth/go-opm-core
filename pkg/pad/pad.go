@@ -1,10 +1,14 @@
-package demographicalts
+// Package pad hides input length behind bucketed alternative counts. It is
+// opt-in and isolated: nothing else in poem-core depends on it.
+package pad
 
 import (
 	"crypto/rand"
 	"encoding/hex"
 	"fmt"
 	"math/big"
+
+	"github.com/poetic-systems/poem-core/pkg/demographicalts"
 )
 
 // padSuffix labels decoy alternatives. A decoy's MayMatch is its own label, so a
@@ -20,11 +24,11 @@ const padSuffix = "|pad"
 // hash makes a false match negligible. The cost is bandwidth, and a bucket still
 // leaks a coarse length: choose it from the widest field, not per value.
 // A value fn returns alone (too short, below threshold) is padded like the rest.
-func Pad(fn DemographicAlternativesFn, bucket int) (DemographicAlternativesFn, error) {
+func Pad(fn demographicalts.DemographicAlternativesFn, bucket int) (demographicalts.DemographicAlternativesFn, error) {
 	if bucket < 1 {
 		return nil, fmt.Errorf("pad bucket must be at least 1, got %d", bucket)
 	}
-	return func(dv string, name string, limit int) []DemographicAlternative {
+	return func(dv string, name string, limit int) []demographicalts.DemographicAlternative {
 		alts := fn(dv, name, limit)
 		if len(alts) == 0 {
 			return alts
@@ -34,20 +38,20 @@ func Pad(fn DemographicAlternativesFn, bucket int) (DemographicAlternativesFn, e
 			rest = append(rest, decoy(name))
 		}
 		shuffle(rest)
-		return append([]DemographicAlternative{alts[0]}, rest...)
+		return append([]demographicalts.DemographicAlternative{alts[0]}, rest...)
 	}, nil
 }
 
-func decoy(name string) DemographicAlternative {
+func decoy(name string) demographicalts.DemographicAlternative {
 	b := make([]byte, 16)
 	if _, err := rand.Read(b); err != nil {
 		panic(err) // crypto/rand failure is unrecoverable
 	}
 	label := name + padSuffix
-	return DemographicAlternative{Label: label, MayMatch: []string{label}, Text: hex.EncodeToString(b), Score: 1}
+	return demographicalts.DemographicAlternative{Label: label, MayMatch: []string{label}, Text: hex.EncodeToString(b), Score: 1}
 }
 
-func shuffle(a []DemographicAlternative) {
+func shuffle(a []demographicalts.DemographicAlternative) {
 	for i := len(a) - 1; i > 0; i-- {
 		j, err := rand.Int(rand.Reader, big.NewInt(int64(i+1)))
 		if err != nil {
