@@ -1,6 +1,6 @@
-// Package pad hides input length behind bucketed alternative counts. It is
+// Package padalts hides input length behind bucketed alternative counts. It is
 // opt-in and isolated: nothing else in poem-core depends on it.
-package pad
+package padalts
 
 import (
 	"crypto/rand"

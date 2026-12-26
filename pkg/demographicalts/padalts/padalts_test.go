@@ -1,10 +1,10 @@
-package pad_test
+package padalts_test
 
 import (
 	"testing"
 
 	"github.com/poetic-systems/poem-core/pkg/demographicalts"
-	"github.com/poetic-systems/poem-core/pkg/pad"
+	"github.com/poetic-systems/poem-core/pkg/demographicalts/padalts"
 )
 
 func gen(n int) demographicalts.DemographicAlternativesFn {
@@ -20,7 +20,7 @@ func gen(n int) demographicalts.DemographicAlternativesFn {
 func TestPadHidesCount(t *testing.T) {
 	const bucket = 64
 	for _, n := range []int{0, 1, 5, 30, 62, 63, 64} {
-		fn, err := pad.Pad(gen(n), bucket)
+		fn, err := padalts.Pad(gen(n), bucket)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -44,7 +44,7 @@ func TestPadHidesCount(t *testing.T) {
 }
 
 func TestPadShufflesAndDecoysUnique(t *testing.T) {
-	fn, _ := pad.Pad(gen(20), 64)
+	fn, _ := padalts.Pad(gen(20), 64)
 	seen := map[string]bool{}
 	for _, a := range fn("jones", "fam", 0) {
 		if seen[a.Text] {
@@ -66,7 +66,7 @@ func TestPadShufflesAndDecoysUnique(t *testing.T) {
 }
 
 func TestPadRejectsBadBucket(t *testing.T) {
-	if _, err := pad.Pad(gen(1), 0); err == nil {
+	if _, err := padalts.Pad(gen(1), 0); err == nil {
 		t.Error("want error for bucket 0")
 	}
 }
